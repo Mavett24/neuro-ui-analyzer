@@ -92,7 +92,7 @@ export default function CalibrationFlow({ tracker, info, browser, onClose, onSav
   const filters = useRef({ x: new OneEuro(), y: new OneEuro() });
   const stats = useRef({ fps: [], jumps: 0 });
   const [phase, setPhaseState] = useState("setup");
-  const [settings, setSettings] = useState(() => ({ label: "Legion 5", glasses: false, ...readSettings() }));
+  const [settings, setSettings] = useState(() => ({ label: "Legion S7", glasses: false, ...readSettings() }));
   const [live, setLive] = useState(null);
   const [dot, setDot] = useState(null);
   const [progress, setProgress] = useState("");
