@@ -45,12 +45,12 @@ const STEPS = [
     ],
   },
   {
-    key: "load",
-    label: "Working memory",
-    what: "Holds what you just saw while you compare, decide or act. It keeps only a few items at a time.",
+    key: "objects",
+    label: "Object recognition",
+    what: "Recognises products, photos and icons as things, not just shapes.",
     regions: [
-      ["Dorsolateral prefrontal cortex", "Keeps the goal and the options you are comparing active"],
-      ["Posterior parietal cortex", "Remembers where things were, so the eyes can go back to them"],
+      ["Lateral occipital complex", "Responds more to whole object shapes than to scrambled ones"],
+      ["Ventral temporal cortex", "Sorts what is seen into categories such as tools, food or places"],
     ],
   },
   {

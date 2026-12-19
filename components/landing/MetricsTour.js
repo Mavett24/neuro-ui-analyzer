@@ -30,14 +30,14 @@ const STATES = [
     key: "brain",
     tab: "Brain model",
     title: "Brain maps from 13,000 studies",
-    lead: "Meta-analytic brain maps, weighted by what was measured in your design.",
+    lead: "Where research places the functions your design calls on: literature context, not a recording.",
     how: [
       "One NeuroQuery map per function",
       "Weights from your measurements, formula shown",
       "Drawn on the ICBM152 surface, AAL region names",
     ],
     assumes: [
-      ["An estimate, not a scan", "no brain is recorded"],
+      ["Literature context, not a scan", "no brain is recorded or predicted"],
       ["Population average", "where research places a function, not one person"],
     ],
     source: "NeuroQuery, Dockès et al. 2020 · ICBM152 · AAL atlas, Tzourio-Mazoyer et al. 2002",
@@ -86,7 +86,7 @@ const STATES = [
     lead: "On request, a vision model reads the screen's content and names the principle behind each issue.",
     how: [
       "Finds text, faces, objects, prices and actions",
-      "Adds six content-based brain functions",
+      "Adds five content-based brain functions",
       "Cites Hick's law, Fitts's law, Gestalt and hierarchy",
     ],
     assumes: [

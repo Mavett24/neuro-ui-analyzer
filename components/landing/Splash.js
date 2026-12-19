@@ -189,7 +189,7 @@ export default function Splash() {
             </span>
           ))}
         </p>
-        <p className="sp-tag mono">Attention and brain response, predicted from a screenshot</p>
+        <p className="sp-tag mono">Predicted attention, with the brain research behind it</p>
       </div>
       <a className="sp-cue mono" href="#top">
         <span>Scroll</span>

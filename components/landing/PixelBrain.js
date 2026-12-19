@@ -14,7 +14,7 @@ import { REGIONS } from "../../lib/regions";
 //   the map cycle hold still, and onRegion reports the AAL region under the cursor.
 // focus: a term key. While set, the cycle stops and the brain blends to that map.
 
-const CYCLE = ["visual", "attention", "reading", "faces", "load", "reward"];
+const CYCLE = ["visual", "attention", "reading", "faces", "objects", "reward"];
 const HOLD_MS = 2600;
 const BLEND_MS = 1200;
 const LENS = 6.5; // lens radius, in cells

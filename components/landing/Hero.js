@@ -17,7 +17,7 @@ export default function Hero() {
   const t = BRAIN_CYCLE[i];
   const [ref, shown] = useReveal("0px 0px -20% 0px");
   const LEAD =
-    "Predict where attention lands, check your layout against perception research, and see which brain systems your design is likely to engage. Before you spend a user test on it.";
+    "Predict where attention lands, check your layout against perception research, and see where neuroscience places the functions your design calls on. Every number says what it rests on.";
 
   return (
     <header className={`lp-hero ${shown ? "in" : ""}`} id="top" ref={ref}>

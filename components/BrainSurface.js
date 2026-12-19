@@ -435,8 +435,10 @@ export default function BrainSurface({ weights }) {
               {tip.side && <span className="side">{tip.side} hemisphere</span>}
               {tip.about && <p>{tip.about}</p>}
               <p className="why">
-                Summed score {tip.value.toFixed(1)}
-                {tip.drivers.length ? `. Driven by: ${tip.drivers.join(", ")}.` : ""}
+                Weighted score {tip.value.toFixed(1)}
+                {tip.drivers.length
+                  ? `. Highlighted because it appears in the literature map for ${tip.drivers.join(" and ")}.`
+                  : "."}
               </p>
             </div>
           )}
@@ -456,7 +458,7 @@ export default function BrainSurface({ weights }) {
               <span>{range[0].toFixed(1)}</span>
               <i />
               <span>{range[1].toFixed(1)}</span>
-              <em>summed z, descriptive</em>
+              <em>weighted literature score, descriptive</em>
             </div>
           )}
           <p className="drag-hint">
