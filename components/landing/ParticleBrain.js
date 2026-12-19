@@ -82,6 +82,7 @@ const VERT = /* glsl */ `
   uniform mat3 uRot;
   uniform float uAssemble;
   uniform float uDissolve;
+  uniform float uEnter;
   uniform vec4 uMix;
   uniform float uMix5;
   uniform float uTime;
@@ -121,7 +122,9 @@ const VERT = /* glsl */ `
     float conv = aConv * 0.5 + 0.5;
     vLum = mix(0.4, mix(0.22, 0.72, smoothstep(0.25, 0.8, conv)) * (0.45 + 0.55 * depth), a);
     vAct = act * a;
-    vAlpha = (1.0 - d) * mix(0.7, mix(0.8, 1.0, smoothstep(0.1, 0.4, act)), a);
+    // On the way in, the grid appears pixel by pixel.
+    float shown = step(aRand, uEnter * 1.05);
+    vAlpha = shown * (1.0 - d) * mix(0.7, mix(0.8, 1.0, smoothstep(0.1, 0.4, act)), a);
     gl_PointSize = uSize * mix(1.0, 1.0 + 0.6 * act, a) * (1.0 - 0.4 * d);
   }
 `;
@@ -217,6 +220,7 @@ export default function ParticleBrain() {
       uRot: { value: new THREE.Matrix3() },
       uAssemble: { value: reduce ? 1 : 0 },
       uDissolve: { value: 0 },
+      uEnter: { value: reduce ? 1 : 0 },
       uMix: { value: new THREE.Vector4(1, 0, 0, 0) },
       uMix5: { value: 0 },
       uTime: { value: 0 },
@@ -307,7 +311,7 @@ export default function ParticleBrain() {
     });
 
     // How far the section has scrolled, in screen heights from its top reaching the top of the viewport.
-    const scrolled = () => Math.max(0, -section.getBoundingClientRect().top / window.innerHeight);
+    const scrolled = () => Math.max(-1, -section.getBoundingClientRect().top / window.innerHeight);
     let u = 0; // smoothed, so a jump of the wheel still plays as motion
     forcedRef.current.redraw = () => start();
 
@@ -340,9 +344,9 @@ export default function ParticleBrain() {
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       // Keep the brain about two thirds of the stage, on wide and narrow screens alike.
-      camera.position.z = w / h < 1 ? 640 / Math.max(0.55, w / h) : 560;
+      camera.position.z = w / h < 1 ? 640 / Math.max(0.55, w / h) : 680;
       // On wide screens the readout takes the left side, so the brain sits in the right half.
-      if (w > 900) camera.setViewOffset(w, h, -w * 0.22, 0, w, h);
+      if (w > 900) camera.setViewOffset(w, h, -w * 0.15, 0, w, h);
       else camera.setViewOffset(w, h, 0, h * 0.04, w, h);
       camera.updateProjectionMatrix();
       uniforms.uAspect.value = w / h;
@@ -351,6 +355,22 @@ export default function ParticleBrain() {
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
+
+    // The scroll meter: a column of pixels that fills as the section scrolls, so it never feels stuck.
+    // Cells just behind the fill edge flicker, like the particles they stand for.
+    const cells = [...section.querySelectorAll(".pb-cell")];
+    const pct = section.querySelector(".pb-pct");
+    let lastLit = -1;
+    const meter = (p) => {
+      const lit = Math.round(p * cells.length);
+      if (lit !== lastLit) {
+        cells.forEach((c, i) => {
+          c.className = i < lit - 3 ? "pb-cell on" : i < lit ? "pb-cell edge" : "pb-cell";
+        });
+        lastLit = lit;
+      }
+      if (pct) pct.textContent = `${String(Math.round(p * 100)).padStart(2, "0")}%`;
+    };
 
     let lastStep = -1,
       lastPhase = "";
@@ -363,7 +383,8 @@ export default function ParticleBrain() {
       if (Math.abs(target - u) < 0.0005) u = target;
       uniforms.uTime.value = t / 1000;
 
-      const fold = reduce ? 1 : Math.min(1, u / FOLD);
+      uniforms.uEnter.value = reduce ? 1 : Math.min(1, Math.max(0, u + 0.85));
+      const fold = reduce ? 1 : Math.min(1, Math.max(0, u) / FOLD);
       uniforms.uAssemble.value = fold;
       const total = FOLD + PER_MAP * STEPS.length;
       uniforms.uDissolve.value = reduce ? 0 : Math.min(1, Math.max(0, (u - total) / LIFT));
@@ -388,6 +409,7 @@ export default function ParticleBrain() {
       if (s !== lastStep) setStep((lastStep = s));
       const ph = fold < 0.9 ? "fold" : uniforms.uDissolve.value > 0.05 ? "lift" : "hold";
       if (ph !== lastPhase) setPhase((lastPhase = ph));
+      meter(Math.min(1, Math.max(0, u) / (total + LIFT)), seg, w);
       const p = Math.min(1, u / (total + LIFT));
 
       // A slow turn across the scroll, plus the pointer.
@@ -432,8 +454,24 @@ export default function ParticleBrain() {
 
   const cur = STEPS[step] || STEPS[0];
 
+  const total = FOLD + PER_MAP * STEPS.length + LIFT;
+  const mark = (j) => `${((FOLD + PER_MAP * j) / total) * 100}%`;
+  const hint =
+    phase === "fold"
+      ? "Scroll to fold"
+      : phase === "lift"
+        ? "Scroll on"
+        : step < STEPS.length - 1
+          ? "Next map"
+          : "Last map";
+
   return (
-    <section className="pb" ref={sectionRef} aria-labelledby="pb-h" style={{ "--pb-h": `${PB_HEIGHT_VH}vh` }}>
+    <section
+      className={`pb ${phase}`}
+      ref={sectionRef}
+      aria-labelledby="pb-h"
+      style={{ "--pb-h": `${PB_HEIGHT_VH}vh` }}
+    >
       <div className="pb-stage">
         <canvas ref={canvasRef} className="pb-canvas" aria-hidden="true" />
         <div className="pb-left">
@@ -446,7 +484,7 @@ export default function ParticleBrain() {
             </p>
           </div>
 
-          <div className={`pb-readout ${phase}`} aria-live="polite">
+          <div className="pb-readout" aria-live="polite">
             <p className="pb-count mono">
               <b>{String(step + 1).padStart(2, "0")}</b> / {String(STEPS.length).padStart(2, "0")}
             </p>
@@ -462,23 +500,36 @@ export default function ParticleBrain() {
                 ))}
               </ul>
             </div>
-            <ol className="pb-rail">
-              {STEPS.map((st, j) => (
-                <li key={st.key}>
-                  <button
-                    type="button"
-                    className={j === step ? "on" : j < step ? "done" : ""}
-                    onClick={() => goTo(j)}
-                    aria-current={j === step ? "step" : undefined}
-                  >
-                    <i aria-hidden="true" />
-                    <span>{st.label}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
           </div>
         </div>
+
+        <nav className="pb-progress" aria-label="Brain maps">
+          <div className="pb-meter" aria-hidden="true">
+            {Array.from({ length: 56 }, (_, i) => (
+              <i key={i} className="pb-cell" style={{ "--d": `${(i * 37) % 9}` }} />
+            ))}
+          </div>
+          <ol className="pb-marks">
+            {STEPS.map((st, j) => (
+              <li key={st.key} style={{ top: mark(j) }}>
+                <button
+                  type="button"
+                  className={j === step && phase === "hold" ? "on" : ""}
+                  onClick={() => goTo(j)}
+                  title={st.label}
+                  aria-current={j === step && phase === "hold" ? "step" : undefined}
+                >
+                  <span className="mono">{String(j + 1).padStart(2, "0")}</span>
+                  <em>{st.label}</em>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <p className="pb-hint mono" aria-hidden="true">
+            <span className="pb-pct">00%</span>
+            <span>{hint}</span>
+          </p>
+        </nav>
       </div>
     </section>
   );
