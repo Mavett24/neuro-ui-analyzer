@@ -5,11 +5,12 @@ import FlowDemo from "../components/landing/FlowDemo";
 import Reveal from "../components/landing/Reveal";
 import Cursor from "../components/landing/Cursor";
 import PixelDivider from "../components/landing/PixelDivider";
-import PixelIcon from "../components/landing/PixelIcon";
 import PixelGaze from "../components/landing/PixelGaze";
 import PixelBlocks from "../components/landing/PixelBlocks";
 import BrainMaps from "../components/landing/BrainMaps";
 import PixelDetect from "../components/landing/PixelDetect";
+import MethodCards from "../components/landing/MethodCards";
+import ParticleBrain from "../components/landing/ParticleBrain";
 import { VERSION } from "../lib/version";
 import PrivacyLinks from "../components/PrivacyLinks";
 
@@ -22,13 +23,6 @@ export const metadata = {
 const VOID = "#000000";
 const GROUND = "#131514";
 const LIGHT = "#def0dd";
-
-const PRINCIPLES = [
-  ["data", "Grounded in data", "Eye-tracking recordings and 13,000 neuroimaging studies."],
-  ["estimate", "Labelled as an estimate", "The method sits under every number."],
-  ["repeat", "Repeatable", "Same image, same reading. Compare versions fairly."],
-  ["private", "Private by default", "Only the opt-in review leaves your device."],
-];
 
 function Metric({ n, id, name, title, lead, how, assumes, source, flip, tone = "void", children }) {
   return (
@@ -106,6 +100,8 @@ export default function Landing() {
         </div>
       </section>
 
+      <ParticleBrain />
+
       <PixelDivider from={VOID} to={LIGHT} />
       <section className="band light" id="method">
         <div className="band-inner">
@@ -118,15 +114,7 @@ export default function Landing() {
                 and shows its working.
               </p>
             </div>
-            <ul className="principles">
-              {PRINCIPLES.map(([icon, t, d], i) => (
-                <li key={t} style={{ "--i": i }}>
-                  <PixelIcon name={icon} />
-                  <strong>{t}</strong>
-                  <p>{d}</p>
-                </li>
-              ))}
-            </ul>
+            <MethodCards />
           </Reveal>
         </div>
       </section>

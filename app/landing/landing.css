@@ -36,7 +36,7 @@
 .lp-hero { position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--border-soft); }
 .shader-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; display: block; }
 .lp-hero-inner { max-width: var(--wrap); margin: 0 auto; padding: 88px 24px 104px; min-height: min(820px, calc(100svh - 64px)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
-.lp-badge { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 28px; padding: 6px 12px 6px 10px; border: 1px solid var(--pine); border-radius: 9999px; background: rgba(24, 24, 24, 0.6); backdrop-filter: blur(8px); font: 500 12px/1.33 var(--font-ui); text-transform: uppercase; letter-spacing: 0.05em; color: var(--moss-70); }
+.lp-badge { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 24px; font: 400 13px/1.33 var(--font-mono); letter-spacing: 0; color: var(--sage-60); }
 .lp-badge i { width: 6px; height: 6px; background: var(--lime); }
 .lp-hero h1 { font-size: clamp(42px, 4.2vw, 68px); font-weight: 300; line-height: 1.04; letter-spacing: -0.032em; }
 .lp-hero h1 span { display: block; }
@@ -225,7 +225,34 @@
 .band.light .eyebrow { color: #485346; }
 .band.light h2 { color: #181818; }
 .band.light .sub { color: #3e4a3c; }
-.method { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 72px; align-items: end; }
+/* Method: a full-height light band; the head on top, four dark windows below, each a particle scene. */
+#method { min-height: 100svh; display: flex; align-items: center; }
+#method .band-inner { width: 100%; }
+.method { display: flex; flex-direction: column; gap: 56px; }
+.method-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px 72px; align-items: end; }
+.method-head .eyebrow { grid-column: 1 / -1; margin-bottom: -20px; }
+.method-head h2 { margin: 0; }
+.method-head .sub { margin: 0; }
+.mc-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.mc-card { position: relative; height: clamp(260px, 32svh, 340px); overflow: hidden; border-radius: 16px; background: #0a0c0a; border: 1px solid #1f2620; outline: none; cursor: default; transition: border-color 300ms var(--ease-out); }
+.mc-card.on { border-color: var(--pine); }
+.mc-card:focus-visible { border-color: var(--lime); }
+.mc-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.mc-text { position: relative; padding: 32px; max-width: 46%; pointer-events: none; }
+.mc-num { display: block; margin-bottom: 20px; font-size: 12px; color: var(--lime); }
+.mc-text h3 { margin: 0; font: 400 clamp(24px, 2.2vw, 30px)/1.15 var(--font-display); letter-spacing: -0.02em; color: var(--phosphor); }
+.mc-text p { margin: 12px 0 0; font-size: 15px; line-height: 1.5; color: var(--sage-60); }
+.reveal .mc-card { opacity: 0; transform: translateY(8px); transition: opacity 500ms ease-out, transform 600ms var(--ease-out), border-color 300ms var(--ease-out); transition-delay: calc(var(--i) * 70ms + 180ms), calc(var(--i) * 70ms + 180ms), 0ms; }
+.reveal.in .mc-card { opacity: 1; transform: none; }
+@media (max-width: 1100px) { .mc-text { max-width: 52%; padding: 28px; } }
+@media (max-width: 700px) {
+  .method-head { grid-template-columns: 1fr; gap: 16px; }
+  .method-head .eyebrow { margin-bottom: 0; }
+  .mc-grid { grid-template-columns: 1fr; }
+  .mc-card { height: 360px; }
+  .mc-text { max-width: none; padding: 24px; }
+  #method { min-height: 0; }
+}
 .principles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 32px; }
 .principles li { padding-top: 20px; border-top: 1px solid rgba(24, 24, 24, 0.18); }
 .principles strong { display: block; margin-top: 18px; font: 400 20px/1.25 var(--font-display); letter-spacing: -0.015em; color: #181818; }
@@ -368,7 +395,7 @@
 
 /* ---------- Footer, try it ---------- */
 .lp-foot { max-width: var(--wrap); margin: 0 auto; padding: 96px 24px 48px; scroll-margin-top: 80px; }
-.lp-cta { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: end; padding: 64px; border: 1px solid var(--border); border-radius: 12px; background-color: var(--ground); background-image: radial-gradient(ellipse 60% 90% at 100% 0%, rgba(127, 238, 100, 0.09), transparent 70%), radial-gradient(rgba(62, 74, 60, 0.5) 1px, transparent 1px); background-size: auto, 16px 16px; }
+.lp-cta { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: end; padding: 64px; border: 1px solid var(--border); border-radius: 12px; background-color: var(--ground); background-image: radial-gradient(rgba(62, 74, 60, 0.5) 1px, transparent 1px); background-size: 16px 16px; }
 .lp-cta h2 { font-weight: 300; font-size: clamp(36px, 4.2vw, 56px); letter-spacing: -0.028em; }
 .lp-cta-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; }
 
@@ -422,7 +449,7 @@
 
 /* Reduced motion: keep fades that aid comprehension, drop movement. */
 @media (prefers-reduced-motion: reduce) {
-  .reveal, .reveal .principles li { transform: none !important; }
+  .reveal, .reveal .principles li, .reveal .mc-card { transform: none !important; }
   .px-fx, .px-box { transition: none; }
   .flow-copy, .lp-hero-visual .term { animation: fade-in-only 200ms ease; }
   .drop-zone .file, .upload-read li, .c-score, .v-check li, .v-brain li, .d-chips li, .v-fx, .v-cta, .b-bar i, .v-heatmap { animation: none; }
@@ -455,4 +482,83 @@
 }
 @media (max-width: 640px) {
   .lp-cta { padding: 28px 20px; }
+}
+
+/* Particle brain: a full-bleed section break. The section is tall and the stage sticks, so the
+   scroll drives the fold, the five maps and the lift-off. One block on the left, vertically centred,
+   carries the information; the brain sits in the right half; a pixel meter on the right edge shows
+   how far through the section you are and jumps to a map. */
+.pb { position: relative; height: var(--pb-h, 800vh); background: var(--void); border-top: 1px solid var(--border-soft); }
+.pb-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+.pb-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pb-left { position: absolute; left: max(24px, calc((100vw - var(--wrap)) / 2 + 24px)); top: 64px; bottom: 0; width: min(480px, 40vw); display: flex; flex-direction: column; justify-content: center; gap: 40px; pointer-events: none; }
+.pb-copy h2 { margin: 0; font-size: clamp(28px, 2.6vw, 36px); }
+.pb-copy .sub { margin-top: 12px; font-size: 15px; max-width: 420px; }
+.pb-copy, .pb-readout { transition: opacity 500ms var(--ease-out), transform 500ms var(--ease-out); }
+.pb-readout { padding-top: 32px; border-top: 1px solid var(--border-soft); }
+.pb.fold .pb-readout { opacity: 0; transform: translateY(12px); }
+.pb.lift .pb-copy, .pb.lift .pb-readout { opacity: 0; transform: translateY(-12px); }
+.pb-count { margin: 0 0 12px; font-size: 13px; color: var(--deep-fern); }
+.pb-count b { font-weight: 400; color: var(--lime); }
+.pb-fn { min-height: 300px; animation: pb-in 480ms var(--ease-out) backwards; }
+.pb-fn h3 { margin: 0; font: 400 clamp(28px, 2.8vw, 40px)/1.1 var(--font-display); letter-spacing: -0.02em; color: var(--phosphor); }
+.pb-what { margin: 12px 0 0; font-size: 16px; line-height: 1.5; color: var(--moss-80); }
+.pb-regions { list-style: none; margin: 24px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.pb-regions li { display: grid; grid-template-columns: 8px 1fr; column-gap: 12px; row-gap: 2px; animation: pb-in 480ms var(--ease-out) backwards; }
+.pb-regions li:nth-child(2) { animation-delay: 60ms; }
+.pb-regions li:nth-child(3) { animation-delay: 120ms; }
+.pb-regions li::before { content: ""; grid-row: 1 / span 2; width: 8px; height: 8px; margin-top: 7px; background: var(--lime); }
+.pb-regions strong { font: 500 15px/1.4 var(--font-ui); color: var(--phosphor); }
+.pb-regions span { font-size: 14px; line-height: 1.45; color: var(--sage-60); }
+@keyframes pb-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* Scroll meter */
+.pb-progress { position: absolute; right: max(56px, calc((100vw - var(--wrap)) / 2 + 56px)); top: 50%; transform: translateY(-50%); height: min(60svh, 520px); width: 8px; }
+.pb-meter { position: absolute; inset: 0; display: grid; grid-template-rows: repeat(56, 1fr); gap: 2px; }
+.pb-cell { display: block; background: var(--pine); opacity: 0.45; transition: background-color 200ms var(--ease-out), opacity 500ms var(--ease-out), transform 700ms var(--ease-out); transition-delay: 0ms, calc(var(--r) * 500ms), calc(var(--r) * 500ms); }
+/* The meter materialises from scattered pixels once the brain has formed, and scatters upward with it. */
+.pb.fold .pb-cell { opacity: 0; transform: translate(var(--dx), var(--dy)); }
+.pb.lift .pb-cell { opacity: 0; transform: translate(var(--dx), calc(-1 * var(--dy) - 80px)); }
+.pb.fold .pb-cell.edge, .pb.lift .pb-cell.edge { animation: none; }
+.pb-marks, .pb-hint { transition: opacity 500ms var(--ease-out) 450ms; }
+.pb.fold .pb-marks, .pb.fold .pb-hint, .pb.lift .pb-marks, .pb.lift .pb-hint { opacity: 0; transition-delay: 0ms; pointer-events: none; }
+.pb-cell.on { background: var(--sage-40); opacity: 1; }
+.pb-cell.edge { background: var(--lime); opacity: 1; animation: pb-flicker 900ms steps(2, end) infinite; animation-delay: calc(var(--d) * -100ms); }
+@keyframes pb-flicker { 50% { opacity: 0.35; } }
+.pb-marks { list-style: none; margin: 0; padding: 0; }
+.pb-marks li { position: absolute; left: 16px; transform: translateY(-50%); }
+.pb-marks button { display: flex; align-items: center; gap: 8px; padding: 4px 0; border: 0; background: none; cursor: pointer; color: var(--deep-fern); font: 400 12px/1 var(--font-ui); white-space: nowrap; transition: color 200ms var(--ease-out); }
+.pb-marks button::before { content: ""; width: 6px; height: 1px; background: currentColor; }
+.pb-marks em { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pb-marks .on { color: var(--phosphor); }
+.pb-marks .on .mono { color: var(--lime); }
+.pb-marks button:focus-visible { outline: 1px solid var(--lime); outline-offset: 4px; }
+@media (hover: hover) and (pointer: fine) {
+  .pb-marks button:hover { color: var(--moss-80); }
+}
+.pb-hint { position: absolute; left: 0; top: calc(100% + 16px); margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 12px; color: var(--sage-40); white-space: nowrap; }
+.pb-pct { color: var(--phosphor); font-variant-numeric: tabular-nums; }
+
+@media (max-height: 760px) { .pb-copy .sub { display: none; } .pb-fn { min-height: 260px; } .pb-left { gap: 28px; } }
+@media (max-width: 900px) {
+  .pb-left { right: 64px; width: auto; top: 72px; bottom: 24px; justify-content: space-between; gap: 16px; }
+  .pb-copy .sub { display: none; }
+  .pb-copy h2 { font-size: 26px; }
+  .pb-readout { padding-top: 16px; }
+  .pb-what { display: none; }
+  .pb-fn { min-height: 0; }
+  .pb-fn h3 { font-size: 24px; }
+  .pb-regions { margin-top: 12px; gap: 8px; }
+  .pb-regions span { font-size: 13px; }
+  .pb-progress { right: 16px; width: 6px; height: 44svh; }
+  .pb-progress { right: 32px; }
+  .pb-marks li { left: 10px; }
+  .pb-hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pb { height: auto; }
+  .pb-stage { position: relative; height: 100svh; min-height: 720px; }
+  .pb.fold .pb-readout { opacity: 1; transform: none; }
+  .pb-fn, .pb-regions li { animation: none; }
+  .pb-meter, .pb-hint { display: none; }
 }

@@ -26,7 +26,7 @@ export default function Hero() {
           </p>
           <h1>
             <span className="l1">Know what the brain</span>
-            <span className="l2">sees first.</span>
+            <span className="l2">sees first</span>
           </h1>
           <p className="lp-lead">
             Predict where attention lands, check your layout against perception research, and see which brain systems
