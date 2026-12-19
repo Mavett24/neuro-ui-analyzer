@@ -1,6 +1,7 @@
 import Link from "next/link";
 import "./landing/landing.css";
 import Hero from "../components/landing/Hero";
+import Splash from "../components/landing/Splash";
 import FlowDemo from "../components/landing/FlowDemo";
 import Reveal from "../components/landing/Reveal";
 import Cursor from "../components/landing/Cursor";
@@ -45,6 +46,7 @@ export default function Landing() {
         </div>
       </nav>
 
+      <Splash />
       <Hero />
 
       <section className="band void" id="how">

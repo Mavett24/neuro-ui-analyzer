@@ -10,8 +10,8 @@ import { useLatest } from "../../lib/hooks";
 // a timeline of four results across the top, the visual on the left inside a specimen frame, the
 // copy on the right. One field of particles moves between four states:
 //   brain   the real ICBM152 cortex (one particle per sampled vertex), lit by the attention map
-//   layout  the sample screenshot in blocks, sorted into empty, detail and imagery
-//   gaze    the same blocks lit by the sample's predicted gaze, with its fixations in order
+//   gaze    the sample screenshot in blocks, lit by its predicted gaze, with its fixations in order
+//   layout  the same blocks, sorted into empty, detail and imagery
 //   deep    the same blocks with what the vision model found on the sample, by kind
 // The scroll drives everything directly, so something always answers it: while a result holds, a
 // scan line reads across the visual and the tab fills; between results, a long transition carries
@@ -44,23 +44,6 @@ const STATES = [
     hint: "Hover to name a region",
   },
   {
-    key: "layout",
-    tab: "Layout check",
-    title: "A layout check you can audit",
-    lead: "Six measures straight from the pixels. No AI, and the same numbers every time.",
-    how: [
-      "Screen read in small blocks",
-      "Blocks sorted into empty, detail and imagery",
-      "Contrast checked against WCAG, other limits are working defaults",
-    ],
-    assumes: [
-      ["Filled buttons only", "ghost buttons and text links are skipped"],
-      ["Context matters", "a splash screen is not a dashboard"],
-    ],
-    source: "WCAG 2.2 · 1.4.11 Non-text Contrast · OKLab colour space",
-    hint: "Hover to read a block",
-  },
-  {
     key: "gaze",
     tab: "Predicted gaze",
     title: "Attention, from real eye‑tracking",
@@ -78,6 +61,23 @@ const STATES = [
     ],
     source: "UNISAL, Droste et al. 2020 · MIT1003, Judd et al. 2009 · Itti, Koch & Niebur 1998",
     hint: "Hover for the fovea",
+  },
+  {
+    key: "layout",
+    tab: "Layout check",
+    title: "A layout check you can audit",
+    lead: "Six measures straight from the pixels. No AI, and the same numbers every time.",
+    how: [
+      "Screen read in small blocks",
+      "Blocks sorted into empty, detail and imagery",
+      "Contrast checked against WCAG, other limits are working defaults",
+    ],
+    assumes: [
+      ["Filled buttons only", "ghost buttons and text links are skipped"],
+      ["Context matters", "a splash screen is not a dashboard"],
+    ],
+    source: "WCAG 2.2 · 1.4.11 Non-text Contrast · OKLab colour space",
+    hint: "Hover to read a block",
   },
   {
     key: "deep",
@@ -267,10 +267,10 @@ export default function MetricsTour() {
           const std = g.std[i],
             lum = g.lum[i];
           const cls = classify(std);
-          if (cls === "Empty") [col[1][i], alpha[1][i]] = [C.ink1, 0.6];
-          else if (cls === "Detail") [col[1][i], alpha[1][i]] = [std > 0.12 ? C.phosphor : C.lime, 1];
-          else [col[1][i], alpha[1][i]] = [[140, 171, 135], 0.9];
-          [col[2][i], alpha[2][i]] = heat(sal[i]);
+          if (cls === "Empty") [col[2][i], alpha[2][i]] = [C.ink1, 0.6];
+          else if (cls === "Detail") [col[2][i], alpha[2][i]] = [std > 0.12 ? C.phosphor : C.lime, 1];
+          else [col[2][i], alpha[2][i]] = [[140, 171, 135], 0.9];
+          [col[1][i], alpha[1][i]] = heat(sal[i]);
           const f = FOUND.find(
             (o) => gx >= o.box[0] && gx <= o.box[0] + o.box[2] && gy >= o.box[1] && gy <= o.box[1] + o.box[3]
           );
@@ -327,7 +327,7 @@ export default function MetricsTour() {
         const s = k > 0.5 ? tl.b : tl.a;
         let c = col[s][i],
           a = alpha[s][i];
-        if (holding && s === 2) {
+        if (holding && s === 1) {
           const dx = px[i] - pointer.x,
             dy = py[i] - pointer.y;
           if (dx * dx + dy * dy < lensR * lensR) {
@@ -455,8 +455,8 @@ export default function MetricsTour() {
         const x = Math.min(COLS - 1, Math.floor(fx * COLS)),
           y = Math.min(ROWS - 1, Math.floor(fy * ROWS));
         const i = y * COLS + x;
-        if (s === 1) text = `${classify(grid.std[i])} block`;
-        if (s === 2) text = `Predicted attention ${Math.round(sal[i] * 100)}%`;
+        if (s === 2) text = `${classify(grid.std[i])} block`;
+        if (s === 1) text = `Predicted attention ${Math.round(sal[i] * 100)}%`;
         if (s === 3) {
           const f = FOUND.find(
             (o) => fx >= o.box[0] && fx <= o.box[0] + o.box[2] && fy >= o.box[1] && fy <= o.box[1] + o.box[3]
