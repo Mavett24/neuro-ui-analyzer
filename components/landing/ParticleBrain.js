@@ -74,7 +74,7 @@ const PHOSPHOR = new THREE.Color("#ddffdc");
 const PINE = new THREE.Color("#3e4a3c");
 
 const VERT = /* glsl */ `
-  attribute vec3 aStart;
+  attribute float aIndex;
   attribute float aConv;
   attribute vec4 aAct;
   attribute float aAct5;
@@ -89,6 +89,11 @@ const VERT = /* glsl */ `
   uniform vec2 uMouse;
   uniform float uAspect;
   uniform float uSize;
+  uniform vec2 uRes;
+  uniform vec2 uGrid;
+  uniform vec2 uGridOrigin;
+  uniform float uCell;
+  uniform float uSnap;
   varying float vLum;
   varying float vAct;
   varying float vAlpha;
@@ -101,15 +106,23 @@ const VERT = /* glsl */ `
     float d = clamp(uDissolve * 1.5 - aRand * 0.5, 0.0, 1.0);
     d = d * d;
 
+    // Start: a pixel-exact grid that fills the screen, whatever the camera does.
+    float cells = uGrid.x * uGrid.y;
+    float idx = mod(aIndex, cells);
+    vec2 cell = vec2(mod(idx, uGrid.x), floor(idx / uGrid.x));
+    vec2 px = uGridOrigin + cell * uCell + uSnap;
+    vec2 startNdc = px / uRes * 2.0 - 1.0;
+
     vec3 target = uRot * position;
-    vec3 p = mix(aStart, target, a);
+    vec3 p = target;
     // Lift off: drift up and outward with a per-particle wobble.
     vec3 drift = vec3(sin(aRand * 91.0 + uTime * 0.6), 1.6 + aRand, cos(aRand * 57.0 + uTime * 0.5));
     p += drift * d * 140.0;
 
     vec4 clip = projectionMatrix * viewMatrix * vec4(p, 1.0);
-    // The cursor parts the particles a little, in screen space.
-    vec2 ndc = clip.xy / clip.w;
+    // The fold runs in screen space, from the grid cell to the vertex.
+    vec2 ndc = mix(startNdc, clip.xy / clip.w, a);
+    // The cursor parts the particles a little.
     vec2 delta = (ndc - uMouse) * vec2(uAspect, 1.0);
     float r = length(delta);
     float push = smoothstep(0.16, 0.0, r) * 0.05 * a * (1.0 - d);
@@ -124,6 +137,8 @@ const VERT = /* glsl */ `
     vAct = act * a;
     // On the way in, the grid appears pixel by pixel.
     float shown = step(aRand, uEnter * 1.05);
+    // Particles beyond the grid's cell count have no cell of their own: they join during the fold.
+    shown *= aIndex < cells ? 1.0 : a;
     vAlpha = shown * (1.0 - d) * mix(0.7, mix(0.8, 1.0, smoothstep(0.1, 0.4, act)), a);
     gl_PointSize = uSize * mix(1.0, 1.0 + 0.6 * act, a) * (1.0 - 0.4 * d);
   }
@@ -144,21 +159,6 @@ const FRAG = /* glsl */ `
     gl_FragColor = vec4(col, vAlpha);
   }
 `;
-
-// Grid of start points on a plane facing the camera, wide enough to fill the stage.
-function startGrid(n, w, h, z) {
-  const out = new Float32Array(n * 3);
-  const cols = Math.ceil(Math.sqrt((n * w) / h));
-  const rows = Math.ceil(n / cols);
-  for (let i = 0; i < n; i++) {
-    const c = i % cols,
-      r = Math.floor(i / cols);
-    out[i * 3] = (c / (cols - 1) - 0.5) * w;
-    out[i * 3 + 1] = (r / (rows - 1) - 0.5) * h;
-    out[i * 3 + 2] = z;
-  }
-  return out;
-}
 
 // Deterministic shuffle so the grid order does not mirror the mesh order.
 function shuffled(n) {
@@ -226,6 +226,11 @@ export default function ParticleBrain() {
       uTime: { value: 0 },
       uMouse: { value: new THREE.Vector2(9, 9) },
       uAspect: { value: 1 },
+      uRes: { value: new THREE.Vector2(1, 1) },
+      uGrid: { value: new THREE.Vector2(1, 1) },
+      uGridOrigin: { value: new THREE.Vector2(0, 0) },
+      uCell: { value: 6 },
+      uSnap: { value: 0.5 },
       uSize: { value: 2 },
       uPine: { value: PINE },
       uPhosphor: { value: PHOSPHOR },
@@ -244,6 +249,7 @@ export default function ParticleBrain() {
       const act = new Float32Array(n * 4);
       const act5 = new Float32Array(n);
       const rand = new Float32Array(n);
+      const index = new Float32Array(n);
 
       // Centre of the left hemisphere's bounding box, so the pair sits around the origin.
       let minY = Infinity,
@@ -286,13 +292,16 @@ export default function ParticleBrain() {
             else act5[o] = x;
           });
           rand[o] = ((o * 2654435761) % 1000) / 1000;
+          index[o] = o;
           k++;
         }
       }
 
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-      geo.setAttribute("aStart", new THREE.BufferAttribute(startGrid(n, 900, 520, 0), 3));
+      geo.setAttribute("aIndex", new THREE.BufferAttribute(index, 1));
+      count = n;
+      layoutGrid();
       geo.setAttribute("aConv", new THREE.BufferAttribute(conv, 1));
       geo.setAttribute("aAct", new THREE.BufferAttribute(act, 4));
       geo.setAttribute("aAct5", new THREE.BufferAttribute(act5, 1));
@@ -337,6 +346,29 @@ export default function ParticleBrain() {
       section.addEventListener("pointerleave", onLeave);
     }
 
+    // The start grid in device pixels: square cells, centred, one particle per cell, points on whole
+    // pixels so the grid stays crisp.
+    let count = 0;
+    const layoutGrid = () => {
+      const dpr = renderer.getPixelRatio();
+      const W = Math.round(canvas.clientWidth * dpr),
+        H = Math.round(canvas.clientHeight * dpr);
+      if (!W || !H) return;
+      const size = Math.max(2, Math.round((small ? 2.2 : 2.6) * dpr));
+      const cell = Math.max(Math.round(6 * dpr), count ? Math.ceil(Math.sqrt((W * H) / count)) : 0);
+      const cols = Math.floor(W / cell),
+        rows = Math.floor(H / cell);
+      uniforms.uRes.value.set(W, H);
+      uniforms.uGrid.value.set(cols, rows);
+      uniforms.uGridOrigin.value.set(
+        Math.floor((W - cols * cell + cell) / 2),
+        Math.floor((H - rows * cell + cell) / 2)
+      );
+      uniforms.uCell.value = cell;
+      uniforms.uSnap.value = size % 2 ? 0.5 : 0;
+      uniforms.uSize.value = size;
+    };
+
     const resize = () => {
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
@@ -350,7 +382,7 @@ export default function ParticleBrain() {
       else camera.setViewOffset(w, h, 0, h * 0.04, w, h);
       camera.updateProjectionMatrix();
       uniforms.uAspect.value = w / h;
-      uniforms.uSize.value = (small ? 2.2 : 2.6) * renderer.getPixelRatio();
+      layoutGrid();
     };
     resize();
     const ro = new ResizeObserver(resize);
@@ -506,7 +538,16 @@ export default function ParticleBrain() {
         <nav className="pb-progress" aria-label="Brain maps">
           <div className="pb-meter" aria-hidden="true">
             {Array.from({ length: 56 }, (_, i) => (
-              <i key={i} className="pb-cell" style={{ "--d": `${(i * 37) % 9}` }} />
+              <i
+                key={i}
+                className="pb-cell"
+                style={{
+                  "--d": `${(i * 37) % 9}`,
+                  "--r": `${((i * 61) % 56) / 56}`,
+                  "--dx": `${(((i * 97) % 21) - 10) * 6}px`,
+                  "--dy": `${(((i * 53) % 17) - 8) * 10}px`,
+                }}
+              />
             ))}
           </div>
           <ol className="pb-marks">

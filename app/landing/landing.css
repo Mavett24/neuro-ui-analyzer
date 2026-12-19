@@ -488,7 +488,13 @@
 /* Scroll meter */
 .pb-progress { position: absolute; right: max(56px, calc((100vw - var(--wrap)) / 2 + 56px)); top: 50%; transform: translateY(-50%); height: min(60svh, 520px); width: 8px; }
 .pb-meter { position: absolute; inset: 0; display: grid; grid-template-rows: repeat(56, 1fr); gap: 2px; }
-.pb-cell { display: block; background: var(--pine); opacity: 0.45; transition: background-color 200ms var(--ease-out), opacity 200ms var(--ease-out); }
+.pb-cell { display: block; background: var(--pine); opacity: 0.45; transition: background-color 200ms var(--ease-out), opacity 500ms var(--ease-out), transform 700ms var(--ease-out); transition-delay: 0ms, calc(var(--r) * 500ms), calc(var(--r) * 500ms); }
+/* The meter materialises from scattered pixels once the brain has formed, and scatters upward with it. */
+.pb.fold .pb-cell { opacity: 0; transform: translate(var(--dx), var(--dy)); }
+.pb.lift .pb-cell { opacity: 0; transform: translate(var(--dx), calc(-1 * var(--dy) - 80px)); }
+.pb.fold .pb-cell.edge, .pb.lift .pb-cell.edge { animation: none; }
+.pb-marks, .pb-hint { transition: opacity 500ms var(--ease-out) 450ms; }
+.pb.fold .pb-marks, .pb.fold .pb-hint, .pb.lift .pb-marks, .pb.lift .pb-hint { opacity: 0; transition-delay: 0ms; pointer-events: none; }
 .pb-cell.on { background: var(--sage-40); opacity: 1; }
 .pb-cell.edge { background: var(--lime); opacity: 1; animation: pb-flicker 900ms steps(2, end) infinite; animation-delay: calc(var(--d) * -100ms); }
 @keyframes pb-flicker { 50% { opacity: 0.35; } }
