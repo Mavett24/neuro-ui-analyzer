@@ -656,7 +656,7 @@
 
 /* Hero entrance: one element after another, in reading order */
 .lp-hero { --rv: cubic-bezier(0.16, 1, 0.3, 1); }
-.lp-hero h1 > span { overflow: hidden; padding-bottom: 0.08em; }
+.lp-hero h1 > span { clip-path: inset(-0.3em -100vw 0 -100vw); padding-bottom: 0.08em; }
 .lp-hero h1 > span > span { transform: translateY(110%); transition: transform 1300ms var(--rv) 120ms; }
 .lp-hero h1 .l2 > span { transition-delay: 260ms; }
 .lp-hero .lp-badge, .lp-hero .lp-actions, .lp-hero .lp-facts > div, .lp-hero .lp-hero-visual { opacity: 0; transform: translateY(14px); filter: blur(6px); transition: opacity 1200ms var(--rv), transform 1200ms var(--rv), filter 1200ms var(--rv); }
