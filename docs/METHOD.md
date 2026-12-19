@@ -147,16 +147,51 @@ Each step turns a Model choice into evidence.
 7. **Vision-model features:** agreement with human annotation on 50 screenshots (Cohen's kappa for counts, ICC for ratings).
 8. **Working memory weight against measured workload:** EEG-decoded workload on the same UIs, the one step that needs participants and hardware.
 
+## 7. Webcam eye tracking (lab, experimental)
+
+A hidden sandbox at `/lab` measures real gaze with the laptop webcam. It is not part of the report yet: the plan is to compare measured gaze with the predicted map only if this section's accuracy gate passes. Everything runs in the browser and no frame is kept.
+
+**Face and iris tracking** (`lib/webcam/face.js`, `lib/webcam/features.js`)
+
+MediaPipe Face Landmarker (Tasks Vision 1.5.0, Apache 2.0) returns 478 landmarks including both irises, 52 blendshape scores and a head transform per frame. Frames reach it unmirrored; only the preview is mirrored. From each frame the lab keeps: the iris centre's position inside each eye, in eye widths along and across the corner-to-corner line; lid openness (mean lid gap over eye width); head yaw, pitch and roll from the transform; face scale (outer eye-corner distance over frame width); and the blendshape scores. **Evidence** for the landmarks (Google's model cards); the features are standard geometric choices.
+
+**Distance.** MediaPipe's transform gives a distance in centimetres, but it assumes a camera field of view the browser cannot read, so it is a rough estimate. A tape-measured distance entered before calibration takes precedence, and every session stores which one it used. Every degree figure scales with this distance. **Model choice.**
+
+**Calibration and gaze model** (`lib/webcam/calibration.js`, `lib/webcam/ridge.js`)
+
+13 dots (a 3 x 3 grid reaching 5% from the screen edges and the 4 points between), shown in a fixed scrambled order. The user clicks each dot while looking at it; samples from 300 to 1,300 ms after the click are kept. Frames with no face, blinks (blink score over 0.45, or eyes below 60% of their median opening) and outliers beyond 3.5 robust standard deviations on any iris or head feature are dropped.
+
+Screen x and y are fitted by separate ridge regressions (Hoerl & Kennard, 1970) on standardised features. Four feature sets are tried, from the 10 base features up to base plus second-order iris terms plus MediaPipe's own eye-direction blendshapes, each with 9 regularisation strengths. Second-order terms are limited to the iris offsets: all pairs of the base features would be 55 extra coefficients for 13 targets. The set and strength are chosen by leave-one-dot-out cross-validation, so each dot is judged by a model that never saw it. **Model choice**, tested on synthetic data in `test/webcam.test.js`.
+
+**Validation** (`lib/webcam/validation.js`)
+
+5 new dots, none at a calibration position, 1.5 s each; the first 0.5 s is skipped (saccade and settling) and the next 1 s is scored. Blinks are removed but outliers are not, so the numbers are not flattered. Accuracy is the angle between the mean gaze estimate and the dot; precision is the RMS of sample-to-sample angles (Holmqvist et al., 2012). Both are reported in pixels and degrees of visual angle, with the eye assumed in front of the screen centre. Each session also reports a centre-only baseline: the error of always answering "the centre of the screen" on the same dots. A session that doesn't beat it is marked as failed.
+
+**Pixels to degrees** (`lib/webcam/geometry.js`). The user enters the screen diagonal once. The browser reports screen size in CSS pixels, which already include Windows display scaling, and the panel's aspect ratio is the same in CSS and physical pixels, so centimetres per CSS pixel is the diagonal over the pixel diagonal at any scaling.
+
+**Drift check.** One dot at the centre. The offset is corrected as a constant shift if it is within 1.5 times the session's validation accuracy (at least 3°); beyond that the user recalibrates.
+
+**Live dot.** Smoothed with a One Euro filter (Casiez et al., 2012). Raw estimates are what is stored and scored.
+
+**The gate.** 5 sessions without glasses and 5 with, on one laptop screen. Median accuracy without glasses of 4.5° or better: go. 4.5° to 6°: one improvement round. Worse: improvement round, then quadrant-level analysis only. The glasses difference is reported and does not block.
+
+**Network.** MediaPipe Tasks sends usage metrics (not images) to Google by default, with no option to turn it off. The `/lab` route sends `Content-Security-Policy: connect-src 'self'`, so the browser blocks every request that would leave the site, including that one.
+
+**Assumes:** a laptop screen with the camera centred above it, a still head during the dots, 50 to 70 cm viewing distance, and no camera effects (Windows Studio Effects automatic framing is flagged as a sudden change in face scale).
+
 ## References
 
 - Bahill, A. T., Clark, M. R., & Stark, L. (1975). The main sequence, a tool for studying human eye movements. *Mathematical Biosciences*, 24, 191-204.
 - Boynton, G. M., Demb, J. B., Glover, G. H., & Heeger, D. J. (1999). Neuronal basis of contrast discrimination. *Vision Research*, 39, 257-269.
 - Bylinskii, Z., Judd, T., Oliva, A., Torralba, A., & Durand, F. (2019). What do different evaluation metrics tell us about saliency models? *IEEE TPAMI*, 41(3), 740-757.
+- Casiez, G., Roussel, N., & Vogel, D. (2012). 1€ filter: A simple speed-based low-pass filter for noisy input in interactive systems. *CHI*.
 - Corbetta, M., & Shulman, G. L. (2002). Control of goal-directed and stimulus-driven attention in the brain. *Nature Reviews Neuroscience*, 3, 201-215.
 - Dockès, J., et al. (2020). NeuroQuery, comprehensive meta-analysis of human brain mapping. *eLife*, 9, e53385.
 - Droste, R., Jiao, J., & Noble, J. A. (2020). Unified image and video saliency modeling. *ECCV*.
 - Fitts, P. M. (1954). The information capacity of the human motor system in controlling the amplitude of movement. *Journal of Experimental Psychology*, 47(6), 381-391.
 - Hick, W. E. (1952). On the rate of gain of information. *Quarterly Journal of Experimental Psychology*, 4(1), 11-26.
+- Hoerl, A. E., & Kennard, R. W. (1970). Ridge regression: Biased estimation for nonorthogonal problems. *Technometrics*, 12(1), 55-67.
+- Holmqvist, K., Nyström, M., & Mulvey, F. (2012). Eye tracker data quality: What it is and how to measure it. *ETRA*.
 - Itti, L., Koch, C., & Niebur, E. (1998). A model of saliency-based visual attention for rapid scene analysis. *IEEE TPAMI*, 20(11), 1254-1259.
 - Jiang, M., Huang, S., Duan, J., & Zhao, Q. (2015). SALICON: Saliency in context. *CVPR*.
 - Jiang, Y., Leiva, L. A., Rezazadegan Tavakoli, H., Houssel, P. R. B., Kylmälä, J., & Oulasvirta, A. (2023). UEyes: Understanding visual saliency across user interface types. *CHI*.

@@ -6,7 +6,7 @@ export const metadata = {
   description: "What Neuro UI Analyzer does with your data, and your choices.",
 };
 
-const UPDATED = "15 November 2026";
+const UPDATED = "19 December 2026";
 
 export default function Privacy() {
   return (
@@ -43,6 +43,9 @@ export default function Privacy() {
             </li>
             <li>Only the optional deep analysis sends a screenshot off your device, to Mistral AI in the EU.</li>
             <li>
+              The experimental webcam lab uses your camera only after you start it. No image or video is kept or sent.
+            </li>
+            <li>
               Anonymous page view statistics are collected only if you allow them. No cookies, no ads, no tracking
               across sites.
             </li>
@@ -78,6 +81,17 @@ export default function Privacy() {
             default, keeps it for up to 30 days to detect abuse, and this project has opted out of having it used to
             train Mistral&apos;s models. Don&apos;t analyze screenshots that contain personal, confidential or
             unreleased information. Legal basis: providing the analysis you asked for (Art. 6(1)(b) GDPR).
+          </p>
+
+          <h3>Webcam eye tracking (experimental, only if you start it)</h3>
+          <p>
+            The webcam lab turns your camera on only when you press Start camera, and off when you press Stop camera or
+            leave the page. Each frame goes from the camera to a face tracker running in your browser and is then
+            dropped: no image or video is stored or sent. What the lab keeps, in your browser only, are numbers: eye and
+            head positions recorded during calibration, and your accuracy results. You can delete them on the lab page
+            or by clearing this site&apos;s data, and export them as a file yourself. The face tracker (Google&apos;s
+            MediaPipe) normally sends usage statistics to Google; the lab page blocks that request in your browser, so
+            nothing reaches Google or me.
           </p>
 
           <h3>Usage statistics (only with your consent)</h3>

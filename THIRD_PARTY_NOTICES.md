@@ -2,12 +2,13 @@
 
 The MIT license in [LICENSE](LICENSE) covers the source code written for this project. The model weights and brain data in `public/` come from other projects and keep their own licenses, listed below. Their notices are reproduced here as those licenses require.
 
-| Asset                                  | Files                                                                              | Source                                                                         | License                  |
-| -------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------ |
-| UNISAL gaze model                      | `public/models/unisal.onnx`                                                        | [rdroste/unisal](https://github.com/rdroste/unisal)                            | Apache 2.0               |
-| NeuroQuery maps                        | `public/brain/terms.bin`, `public/brain/surface.bin`, `public/brain/terms.json`    | [neuroquery/neuroquery_data](https://github.com/neuroquery/neuroquery_data)    | BSD 3-Clause             |
-| MNI ICBM152 template and cortical mesh | `public/brain/mni152.nii.gz`, `public/brain/mesh.bin`, `public/brain/header2x.bin` | McConnell Brain Imaging Centre, via [Niivue](https://github.com/niivue/niivue) | MNI notice, BSD 2-Clause |
-| AAL atlas                              | `public/brain/aal.nii.gz`, `public/brain/labels.bin`                               | [GIN, CNRS](https://www.gin.cnrs.fr/en/tools/aal/)                             | GNU GPL                  |
+| Asset                                  | Files                                                                              | Source                                                                                       | License                  |
+| -------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------ |
+| UNISAL gaze model                      | `public/models/unisal.onnx`                                                        | [rdroste/unisal](https://github.com/rdroste/unisal)                                          | Apache 2.0               |
+| NeuroQuery maps                        | `public/brain/terms.bin`, `public/brain/surface.bin`, `public/brain/terms.json`    | [neuroquery/neuroquery_data](https://github.com/neuroquery/neuroquery_data)                  | BSD 3-Clause             |
+| MNI ICBM152 template and cortical mesh | `public/brain/mni152.nii.gz`, `public/brain/mesh.bin`, `public/brain/header2x.bin` | McConnell Brain Imaging Centre, via [Niivue](https://github.com/niivue/niivue)               | MNI notice, BSD 2-Clause |
+| AAL atlas                              | `public/brain/aal.nii.gz`, `public/brain/labels.bin`                               | [GIN, CNRS](https://www.gin.cnrs.fr/en/tools/aal/)                                           | GNU GPL                  |
+| MediaPipe Face Landmarker model        | `public/models/face_landmarker.task`                                               | [Google, via Hugging Face](https://huggingface.co/litert-community/MediaPipe-FaceLandmarker) | Apache 2.0               |
 
 ## Important: the AAL atlas is GPL-licensed
 
@@ -111,6 +112,14 @@ Tzourio-Mazoyer, N., Landeau, B., Papathanassiou, D., et al. (2002). _Automated 
 
 Distributed by the Groupe d'Imagerie Neurofonctionnelle (GIN) under the GNU General Public License, as stated in the AAL readme. See https://www.gnu.org/licenses/ for the license texts.
 
+## MediaPipe Face Landmarker
+
+Used only by the webcam lab (`/lab`). The float16 bundle `face_landmarker.task` (3,758,596 bytes, SHA-256 `64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff`) holds Google's BlazeFace short-range detector, Face Mesh V2 landmark model and Blendshape V2 model. Unmodified. Fetched and checked by `scripts/fetch-face-model.mjs`.
+
+Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0), as stated in the model page's metadata and in Google's model cards. The model cards list surveillance and identity recognition as out of scope. This project uses the model for neither: it measures eye and head position on the user's own device, and stores no face representation.
+
+The MediaPipe Tasks Vision WebAssembly runtime (`vision_wasm_internal.js` and `.wasm`) is copied from the npm package into `public/mediapipe` on install and is also Apache 2.0.
+
 ## npm dependencies
 
-Runtime dependencies are installed from npm and are not committed. Their licenses: Next.js, React, three.js and ONNX Runtime Web (MIT), Niivue (BSD 2-Clause), Inter and Space Grotesk fonts via Fontsource (SIL Open Font License 1.1).
+Runtime dependencies are installed from npm and are not committed. Their licenses: Next.js, React, three.js and ONNX Runtime Web (MIT), MediaPipe Tasks Vision (Apache 2.0), Niivue (BSD 2-Clause), Inter and Space Grotesk fonts via Fontsource (SIL Open Font License 1.1).

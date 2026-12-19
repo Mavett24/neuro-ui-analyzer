@@ -57,6 +57,8 @@ sequenceDiagram
 | `lib/brain.js` | Feature-to-function weights, map blending, data loading | Pure core, fetches data |
 | `lib/history.js` | IndexedDB store for saved analyses | Browser |
 | `lib/hooks.js` | SSR-safe reads of browser state | Client |
+| `app/lab/page.js`, `components/lab/` | Webcam lab: live tracking, calibration, validation, gate | Client |
+| `lib/webcam/` | Webcam core: camera, MediaPipe face tracking, features, gaze model, validation. Written to move into its own package | Pure core, browser edges |
 | `components/` | Brain viewer (Niivue slices, three.js surface), gaze player, cards | Client |
 
 The pure functions take plain arrays and return plain objects, so they're unit-tested in Node with synthetic screenshots (`test/`).

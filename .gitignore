@@ -4,8 +4,9 @@ node_modules
 out
 .vercel
 
-# Copied from onnxruntime-web on install (scripts/copy-ort.mjs)
+# Copied from node_modules on install (scripts/copy-runtimes.mjs)
 public/ort
+public/mediapipe
 
 # Secrets: only .env.example is committed
 .env*

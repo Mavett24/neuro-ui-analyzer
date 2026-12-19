@@ -1,0 +1,106 @@
+/* Webcam lab. Same phosphor-terminal system: surfaces and hairlines, one lime accent. */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.lab .mono, .calib .mono { font-family: var(--font-mono); letter-spacing: 0; }
+.lab .muted, .calib .muted { color: var(--deep-fern); }
+.warn-text { color: var(--phosphor); }
+
+.lab-head { padding: 56px 0 32px; max-width: 760px; }
+.lab-head h1 { font-size: clamp(36px, 5vw, 52px); font-weight: 500; line-height: 1.05; letter-spacing: -0.01em; }
+.lead-sm { font-size: 17px; line-height: 1.55; color: var(--moss-80); margin: 16px 0 0; }
+.lab .error { margin: 0 0 24px; max-width: none; }
+
+.lab-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); gap: 20px; align-items: start; }
+.lab-side { display: grid; gap: 20px; }
+.lab-side .panel { padding: 24px; }
+.lab-side .panel h3 { font-size: 20px; }
+
+.lab-stage { position: relative; aspect-ratio: 16 / 9; background: var(--ground); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.lab-stage .mirror { position: absolute; inset: 0; transform: scaleX(-1); }
+.lab-stage video, .lab-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.lab-stage video { opacity: 0.85; }
+.lab-cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 24px; text-align: center; background: var(--ground); }
+.lab-cover p { margin: 0; max-width: 420px; color: var(--sage-60); }
+.lab-cover .error { margin: 0; }
+
+.lab-checks { list-style: none; margin: 16px 0 0; padding: 0; }
+.lab-checks li { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border-soft); font-size: 14px; }
+.lab-checks li:first-child { border-top: 0; }
+.lab-checks .dot { width: 8px; height: 8px; border-radius: 2px; background: var(--pine); }
+.lab-checks .pass .dot { background: var(--lime); }
+.lab-checks .warn .dot { background: transparent; border: 1px solid var(--lime); }
+.lab-checks .fail .dot { background: var(--phosphor); }
+.lab-checks .fail .label { color: var(--phosphor); }
+.lab-checks .label { color: var(--moss-80); }
+.lab-checks .value { font: 400 13px/1.3 var(--font-mono); color: var(--moss-70); letter-spacing: 0; text-align: right; }
+
+.lab-read { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; margin: 16px 0 0; font-size: 14px; }
+.lab-read dt { color: var(--sage-60); }
+.lab-read dd { margin: 0; font: 400 13px/1.5 var(--font-mono); color: var(--phosphor); letter-spacing: 0; text-align: right; }
+
+.lab-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+.lab-actions .mono { font-size: 13px; color: var(--moss-70); }
+
+/* Gate */
+.lab-gate { margin-top: 80px; }
+.lab-gate h2 { font-size: 36px; font-weight: 500; line-height: 1.1; }
+.lab-gate .sub { max-width: 640px; margin: 12px 0 24px; }
+.gate-cards { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 20px; }
+.gate-cards .panel { display: flex; flex-direction: column; gap: 6px; padding: 24px; }
+.gate-cards .k { font: 500 12px/1.33 var(--font-ui); text-transform: uppercase; letter-spacing: 0.05em; color: var(--moss-70); }
+.gate-cards .v { font: 400 40px/1.1 var(--font-display); color: var(--phosphor); }
+.gate-cards .t { font-size: 15px; line-height: 1.5; color: var(--moss-80); }
+.gate-cards .n { font-size: 13px; color: var(--sage-40); }
+.gate-cards .verdict.go { border-color: var(--lime); }
+.gate-cards .verdict.go .t { color: var(--lime); }
+.table-wrap { overflow-x: auto; margin-top: 20px; border: 1px solid var(--border-soft); border-radius: 8px; }
+.lab-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.lab-table th { text-align: left; font: 500 12px/1.33 var(--font-ui); text-transform: uppercase; letter-spacing: 0.05em; color: var(--moss-70); padding: 12px 16px; border-bottom: 1px solid var(--border-soft); white-space: nowrap; }
+.lab-table td { padding: 10px 16px; border-top: 1px solid var(--border-soft); color: var(--sage-60); white-space: nowrap; }
+.lab-table td.mono { color: var(--phosphor); font-size: 13px; }
+
+/* Calibration: a fixed layer that goes fullscreen. Dark and empty so only the dot draws the eye. */
+.calib { position: fixed; inset: 0; z-index: 50; background: var(--void); color: var(--sage-60); overflow: auto; user-select: none; }
+.calib.phase-setup, .calib.phase-results { background: rgba(0, 0, 0, 0.92); backdrop-filter: blur(6px); display: flex; align-items: flex-start; justify-content: center; padding: 48px 24px; }
+.calib.phase-validate, .calib.phase-drift, .calib.phase-free, .calib.phase-fitting { cursor: none; }
+.calib-panel { width: 100%; max-width: 640px; background: var(--ground); border: 1px solid var(--border); border-radius: 12px; padding: 32px; }
+.calib-panel.wide { max-width: 860px; }
+.calib-panel h2 { font-size: 32px; font-weight: 500; line-height: 1.15; }
+.calib-list { margin: 16px 0 0; padding-left: 20px; font-size: 15px; line-height: 1.6; }
+.calib-form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 24px 0 8px; }
+.calib-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--moss-70); }
+.calib-form label.check { flex-direction: row; align-items: center; gap: 10px; font-size: 14px; color: var(--moss-80); }
+.calib-form input:not([type="checkbox"]) { font: 400 15px/1.4 var(--font-ui); color: var(--phosphor); background: var(--void); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; }
+.calib-form input:focus { border-color: var(--phosphor); outline: none; }
+.calib-form input[type="checkbox"] { accent-color: var(--lime); width: 16px; height: 16px; }
+.calib-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin: 20px 0 0; background: var(--border-soft); border: 1px solid var(--border-soft); border-radius: 8px; overflow: hidden; }
+.calib-stats div { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; background: var(--ground); }
+.calib-stats .k { font-size: 12px; color: var(--moss-70); }
+.calib-stats .v { font: 400 18px/1.3 var(--font-display); color: var(--phosphor); }
+
+.calib-dot { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; border: 2px solid var(--lime); pointer-events: none; }
+.calib-dot::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--phosphor); }
+.calib-dot.wait { animation: dot-shrink 900ms ease-out forwards; }
+.calib-dot.hold { transform: scale(0.35); background: var(--lime); }
+.calib-dot.show { animation: dot-shrink 500ms ease-out forwards; }
+@keyframes dot-shrink { from { transform: scale(1.4); } to { transform: scale(0.45); } }
+.calib-progress { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); margin: 0; font-size: 13px; color: var(--deep-fern); white-space: nowrap; }
+.free-dot { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--lime); background: rgba(127, 238, 100, 0.2); will-change: transform; }
+
+.lab-map { display: block; width: 100%; height: auto; margin-top: 20px; }
+.lab-map .screen { fill: var(--void); stroke: var(--border); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.lab-map .cal line { stroke: var(--pine); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.lab-map .target { fill: none; stroke: var(--phosphor); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.lab-map .gaze { fill: var(--lime); }
+.lab-map .err { stroke: var(--lime); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.legend { display: flex; gap: 16px; margin: 8px 0 0; font-size: 12px; color: var(--moss-70); }
+.legend .gaze { color: var(--lime); }
+.legend .target { color: var(--phosphor); }
+
+@media (prefers-reduced-motion: reduce) {
+  .calib-dot.wait, .calib-dot.show { animation: none; transform: scale(0.6); }
+}
+@media (max-width: 960px) {
+  .lab-grid, .gate-cards { grid-template-columns: 1fr; }
+  .calib-form, .calib-stats { grid-template-columns: 1fr; }
+}
+.lab button:disabled, .calib button:disabled { cursor: not-allowed; }
