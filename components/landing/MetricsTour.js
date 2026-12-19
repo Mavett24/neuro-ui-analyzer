@@ -6,21 +6,24 @@ import { loadSurfaceData } from "../../lib/brain";
 import { REGIONS } from "../../lib/regions";
 import { useLatest } from "../../lib/hooks";
 
-// Metrics as one full-height stage. The section is tall and the stage sticks; scrolling steps
-// through the four results the report shows, and one field of particles rebuilds itself for each:
+// Metrics as one scroll-scrubbed stage, built to read differently from the brain section above:
+// a timeline of four results across the top, the visual on the left inside a specimen frame, the
+// copy on the right. One field of particles moves between four states:
 //   brain   the real ICBM152 cortex (one particle per sampled vertex), lit by the attention map
 //   layout  the sample screenshot in blocks, sorted into empty, detail and imagery
 //   gaze    the same blocks lit by the sample's predicted gaze, with its fixations in order
 //   deep    the same blocks with what the vision model found on the sample, by kind
-// Each state is interactive: hover names the region, the block type, opens a fovea, or names
-// the found element. Tabs and the pixel meter jump between states. With reduced motion the tabs
-// switch states in place and nothing animates.
+// The scroll drives everything directly, so something always answers it: while a result holds, a
+// scan line reads across the visual and the tab fills; between results, a long transition carries
+// each particle from one state to the next, scrubbed by the scroll and reversible. Tabs jump to a
+// result. Each state answers the pointer. With reduced motion the tabs switch states in place.
 
 const COLS = 96,
   ROWS = 48;
 const N = COLS * ROWS;
-const PER = 1; // screens of scroll per state
-const TAIL = 0.3;
+const HOLD = 0.8; // screens of scroll a result holds
+const MOVE = 0.7; // screens of scroll a transition takes
+const LEAD = 0.15; // scroll before the first hold starts
 
 const STATES = [
   {
@@ -94,7 +97,6 @@ const STATES = [
     hint: "Hover to see what was found",
   },
 ];
-export const MT_HEIGHT_VH = Math.round((1 + PER * STATES.length + TAIL) * 100);
 
 // What the vision model found on the sample page (fractions of the image), as in the report.
 const FOUND = [
@@ -133,13 +135,35 @@ function heat(v) {
   return [C.phosphor, 1];
 }
 
+// Where the scroll is: the result shown (a), the next (b), the transition between them (t, 0 while
+// holding), how far the hold has run (h), and each tab's own progress.
+function timeline(u) {
+  const n = STATES.length;
+  let x = Math.max(0, u - LEAD);
+  for (let i = 0; i < n; i++) {
+    if (x < HOLD || i === n - 1) return { a: i, b: i, t: 0, h: Math.min(1, x / HOLD) };
+    x -= HOLD;
+    if (x < MOVE) return { a: i, b: i + 1, t: x / MOVE, h: 1 };
+    x -= MOVE;
+  }
+  return { a: n - 1, b: n - 1, t: 0, h: 1 };
+}
+const startOf = (j) => LEAD + j * (HOLD + MOVE);
+const TOTAL = LEAD + STATES.length * HOLD + (STATES.length - 1) * MOVE;
+export const MT_HEIGHT_VH = Math.round((1 + TOTAL + 0.2) * 100);
+
+const easeIO = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+
 export default function MetricsTour() {
   const sectionRef = useRef(null);
   const canvasRef = useRef(null);
+  const tabsRef = useRef(null);
   const [state, setState] = useState(0);
   const [tip, setTip] = useState(null);
-  const [info, setInfo] = useState({ empty: null, fix: [], box: null });
+  const [info, setInfo] = useState({ white: null, fix: [], cta: null });
   const [geo, setGeo] = useState(null);
+  const [settled, setSettled] = useState(true);
+  const [next, setNext] = useState(null);
   const forced = useRef({ s: null, wake: null });
   const stateRef = useLatest(state);
 
@@ -153,35 +177,34 @@ export default function MetricsTour() {
       return;
     }
     const top = section.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: top + PER * (j + 0.3) * window.innerHeight, behavior: "smooth" });
+    window.scrollTo({ top: top + (startOf(j) + HOLD * 0.3) * window.innerHeight, behavior: "smooth" });
   };
 
   useEffect(() => {
     const section = sectionRef.current;
     const canvas = canvasRef.current;
+    const tabs = [...tabsRef.current.querySelectorAll("button")];
     let disposed = false,
       raf = 0,
       visible = false,
       dpr = 1,
       W = 0,
       H = 0,
-      box = null,
+      box = { x: 0, y: 0, w: 1, h: 1 },
+      bs = 1,
       ready = false;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const ctx = canvas.getContext("2d");
     const pointer = { x: -999, y: -999 };
 
-    // Per-state targets (in 0..1 of the visual box) and colours, filled once data arrives.
     const tx = STATES.map(() => new Float32Array(N));
     const ty = STATES.map(() => new Float32Array(N));
     const col = STATES.map(() => new Array(N));
     const alpha = STATES.map(() => new Float32Array(N));
     const px = new Float32Array(N),
       py = new Float32Array(N),
-      vx = new Float32Array(N),
-      vy = new Float32Array(N),
       lag = new Float32Array(N);
-    let brainLabel = new Uint8Array(N);
+    const brainLabel = new Uint8Array(N);
     let grid = null,
       sal = null;
     for (let i = 0; i < N; i++) lag[i] = ((i * 2654435761) % 1000) / 1000;
@@ -190,7 +213,6 @@ export default function MetricsTour() {
       ([surf, g, sample]) => {
         if (disposed) return;
         grid = g;
-        // Gaze map from the sample, resampled to the block grid.
         const bin = atob(sample.map);
         sal = new Float32Array(N);
         for (let y = 0; y < ROWS; y++)
@@ -218,16 +240,16 @@ export default function MetricsTour() {
           z0 = Math.min(z0, positions[v * 3 + 2]);
           z1 = Math.max(z1, positions[v * 3 + 2]);
         }
-        const span = Math.max(y1 - y0, (z1 - z0) * 2);
+        const span = Math.max(y1 - y0, (z1 - z0) * 2) * 1.08;
         const stride = nv / N;
         for (let i = 0; i < N; i++) {
           const v = Math.min(nv - 1, Math.floor(i * stride));
-          // Front of the brain to the left; fit inside a 2:1 box.
           tx[0][i] = 0.5 - (positions[v * 3 + 1] - (y0 + y1) / 2) / span;
           ty[0][i] = 0.5 - ((positions[v * 3 + 2] - (z0 + z1) / 2) / span) * 2;
-          const lateral = Math.min(1, Math.max(0, -positions[v * 3] / 60)); // outer surface brighter
-          const a = Math.min(1, values[ti * 2 * nv + v] / top);
-          const [c, al] = a > 0.25 ? heat(0.55 + a * 0.45) : [lateral > 0.55 ? C.ink3 : C.ink2, 0.5 + lateral * 0.5];
+          const lateral = Math.min(1, Math.max(0, -positions[v * 3] / 60));
+          const act = Math.min(1, values[ti * 2 * nv + v] / top);
+          const [c, al] =
+            act > 0.25 ? heat(0.55 + act * 0.45) : [lateral > 0.55 ? C.ink3 : C.ink2, 0.5 + lateral * 0.5];
           col[0][i] = c;
           alpha[0][i] = al;
           brainLabel[i] = labels[v];
@@ -245,27 +267,23 @@ export default function MetricsTour() {
           const std = g.std[i],
             lum = g.lum[i];
           const cls = classify(std);
-          // Layout: empty blocks dim, detail bright, imagery mid.
           if (cls === "Empty") [col[1][i], alpha[1][i]] = [C.ink1, 0.6];
           else if (cls === "Detail") [col[1][i], alpha[1][i]] = [std > 0.12 ? C.phosphor : C.lime, 1];
           else [col[1][i], alpha[1][i]] = [[140, 171, 135], 0.9];
-          // Gaze: the predicted map.
           [col[2][i], alpha[2][i]] = heat(sal[i]);
-          // Deep: what was found, by kind; the rest of the page faint.
           const f = FOUND.find(
             (o) => gx >= o.box[0] && gx <= o.box[0] + o.box[2] && gy >= o.box[1] && gy <= o.box[1] + o.box[3]
           );
           if (f) [col[3][i], alpha[3][i]] = [KIND_COL[f.kind], 0.95];
           else [col[3][i], alpha[3][i]] = [lum > 0.2 ? C.ink2 : C.ink1, 0.5];
         }
-        const fix = sample.fixations.map((f) => [f.x, f.y]);
-        setInfo({ empty: sample.stats.whitespace, fix, cta: sample.ctaHit });
+        setInfo({ white: sample.stats.whitespace, fix: sample.fixations.map((f) => [f.x, f.y]), cta: sample.ctaHit });
         ready = true;
         layout();
         setGeo({ ...box });
         for (let i = 0; i < N; i++) {
-          px[i] = box.x + tx[0][i] * box.w;
-          py[i] = box.y + ty[0][i] * box.h;
+          px[i] = box.x + X(0, i) * box.w;
+          py[i] = box.y + Y(0, i) * box.h;
         }
         start();
       }
@@ -277,35 +295,39 @@ export default function MetricsTour() {
       H = canvas.clientHeight;
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
-      // A 2:1 box, as large as fits.
-      const bw = Math.min(W, H * 2),
+      const pad = 24;
+      const bw = Math.min(W - pad * 2, (H - pad * 2) * 2),
         bh = bw / 2;
       box = { x: (W - bw) / 2, y: (H - bh) / 2, w: bw, h: bh };
+      // The cortex is narrower than the page, so it gets the frame's spare height.
+      bs = Math.max(1, Math.min((H - pad * 2) / bh, (W - pad * 2) / (bw * 0.64), 1.6));
     };
     layout();
 
+    const X = (s, i) => (s === 0 ? 0.5 + (tx[0][i] - 0.5) * bs : tx[s][i]);
+    const Y = (s, i) => (s === 0 ? 0.5 + (ty[0][i] - 0.5) * bs : ty[s][i]);
+
     const scrolled = () => -section.getBoundingClientRect().top / window.innerHeight;
     let u = 0,
-      last = -1,
-      current = 0,
-      prev = 0,
-      since = 0;
+      lastShown = -1,
+      lastSettled = true,
+      lastNext = null;
 
-    const draw = (k) => {
+    const draw = (tl) => {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const cell = box.w / COLS;
-      const grid_ = current !== 0;
-      const size = Math.max(2, Math.round((grid_ ? cell * 0.72 : 2.2) * dpr));
+      const sz = (s) => (s === 0 ? 2.2 : cell * 0.72);
       const lensR = cell * 9;
+      const holding = tl.t === 0;
+      // The scan line: reads across the visual while a result holds.
+      const scanX = box.x + tl.h * box.w;
       for (let i = 0; i < N; i++) {
-        // A particle takes its new colour once it has mostly arrived.
-        const done = k - lag[i] * 0.4 > 0.45;
-        const s = done ? current : prev;
+        const k = Math.min(1, Math.max(0, tl.t * 1.6 - lag[i] * 0.6));
+        const s = k > 0.5 ? tl.b : tl.a;
         let c = col[s][i],
           a = alpha[s][i];
-        if (current === 2 && done) {
-          // Fovea: inside the lens, the page itself instead of the predicted map.
+        if (holding && s === 2) {
           const dx = px[i] - pointer.x,
             dy = py[i] - pointer.y;
           if (dx * dx + dy * dy < lensR * lensR) {
@@ -314,86 +336,96 @@ export default function MetricsTour() {
             a = 1;
           }
         }
+        if (holding && !reduce && tl.h < 1) {
+          const d = Math.abs(px[i] - scanX);
+          if (d < cell * 2) a = Math.min(1, a + 0.45 * (1 - d / (cell * 2)));
+        }
         if (a < 0.03) continue;
+        const size = Math.max(2, Math.round((sz(tl.a) + (sz(tl.b) - sz(tl.a)) * easeIO(k)) * dpr));
         ctx.fillStyle = rgb(c, a);
         ctx.fillRect(Math.round(px[i] * dpr), Math.round(py[i] * dpr), size, size);
       }
+      if (holding && !reduce && tl.h > 0 && tl.h < 1) {
+        ctx.fillStyle = rgb(C.lime, 0.35);
+        ctx.fillRect(
+          Math.round(scanX * dpr),
+          Math.round(box.y * dpr),
+          Math.max(1, Math.round(dpr)),
+          Math.round(box.h * dpr)
+        );
+      }
     };
 
-    const frame = (now) => {
+    const frame = () => {
       raf = 0;
       if (disposed || !ready) return;
-      const target = Math.max(0, scrolled());
-      u += (target - u) * 0.14;
+      const target = scrolled();
+      u += (target - u) * 0.16;
       if (Math.abs(target - u) < 0.0005) u = target;
-      let s =
+      const tl =
         reduce || forced.current.s != null
-          ? (forced.current.s ?? 0)
-          : Math.min(STATES.length - 1, Math.max(0, Math.floor(u / PER)));
-      if (s !== current) {
-        prev = current;
-        current = s;
-        since = now;
-      }
-      if (s !== last) {
-        last = s;
-        setState(s);
-        setTip(null);
-      }
-      const k = reduce ? 1 : Math.min(1.5, (now - since) / 900);
+          ? { a: forced.current.s ?? 0, b: forced.current.s ?? 0, t: 0, h: 1 }
+          : timeline(u);
+
+      // The transition is scrubbed: each particle sits between its two targets, departing in a wave.
       let moving = false;
+      const repel = tl.t === 0 && tl.a === 0;
       for (let i = 0; i < N; i++) {
-        const gx = box.x + tx[current][i] * box.w,
-          gy = box.y + ty[current][i] * box.h;
+        const k = easeIO(Math.min(1, Math.max(0, tl.t * 1.6 - lag[i] * 0.6)));
+        // Mid-flight, particles arc upward a little, so the move reads as travel, not a crossfade.
+        const lift = Math.sin(k * Math.PI) * box.h * 0.08 * (lag[i] - 0.5);
+        let gx = box.x + (X(tl.a, i) + (X(tl.b, i) - X(tl.a, i)) * k) * box.w,
+          gy = box.y + (Y(tl.a, i) + (Y(tl.b, i) - Y(tl.a, i)) * k) * box.h + lift;
+        if (repel) {
+          const dx = gx - pointer.x,
+            dy = gy - pointer.y,
+            d2 = dx * dx + dy * dy;
+          if (d2 < 1600 && d2 > 0.01) {
+            const f = (1 - Math.sqrt(d2) / 40) * 14;
+            gx += (dx / Math.sqrt(d2)) * f;
+            gy += (dy / Math.sqrt(d2)) * f;
+          }
+        }
         if (reduce) {
           px[i] = gx;
           py[i] = gy;
           continue;
         }
-        // Staggered departure, so the rebuild runs as a wave.
-        if (k < lag[i] * 0.4) continue;
-        let fx = (gx - px[i]) * 0.09,
-          fy = (gy - py[i]) * 0.09;
-        if (current === 0) {
-          const dx = px[i] - pointer.x,
-            dy = py[i] - pointer.y,
-            d2 = dx * dx + dy * dy;
-          if (d2 < 1600 && d2 > 0.01) {
-            const f = (1 - Math.sqrt(d2) / 40) * 1.6;
-            fx += (dx / Math.sqrt(d2)) * f;
-            fy += (dy / Math.sqrt(d2)) * f;
-          }
-        }
-        vx[i] = (vx[i] + fx) * 0.76;
-        vy[i] = (vy[i] + fy) * 0.76;
-        px[i] += vx[i];
-        py[i] += vy[i];
-        if (Math.abs(vx[i]) + Math.abs(vy[i]) > 0.03) moving = true;
+        px[i] += (gx - px[i]) * 0.3;
+        py[i] += (gy - py[i]) * 0.3;
+        if (Math.abs(gx - px[i]) + Math.abs(gy - py[i]) > 0.05) moving = true;
       }
-      draw(k);
-      meter(Math.min(1, u / (PER * STATES.length)));
+      draw(tl);
+
+      // The tabs: which one is shown, and how far each has run.
+      const shown = tl.t < 0.5 ? tl.a : tl.b;
+      if (shown !== lastShown) {
+        lastShown = shown;
+        setState(shown);
+        setTip(null);
+      }
+      const isSettled = tl.t === 0;
+      if (isSettled !== lastSettled) setSettled((lastSettled = isSettled));
+      const nx = isSettled ? null : tl.t < 0.5 ? tl.b : tl.a;
+      if (nx !== lastNext) setNext((lastNext = nx));
+      tabs.forEach((el, j) => {
+        let p;
+        if (reduce) p = j === shown ? 1 : 0;
+        else {
+          const local = (u - startOf(j)) / (HOLD + (j < STATES.length - 1 ? MOVE : 0));
+          p = Math.min(1, Math.max(0, local));
+        }
+        el.style.setProperty("--p", p.toFixed(3));
+      });
+
       const scrolling = Math.abs(target - u) > 0.0005;
-      if (visible && (moving || scrolling || k < 1.5 || pointer.x > -999)) raf = requestAnimationFrame(frame);
+      if (visible && (moving || scrolling || pointer.x > -999)) raf = requestAnimationFrame(frame);
     };
     const start = () => {
       if (!raf && ready) raf = requestAnimationFrame(frame);
     };
     forced.current.wake = start;
 
-    // Pixel meter, as in the brain section.
-    const cells = [...section.querySelectorAll(".pb-cell")];
-    const pct = section.querySelector(".pb-pct");
-    let lastLit = -1;
-    const meter = (p) => {
-      const lit = Math.round(p * cells.length);
-      if (lit !== lastLit) {
-        cells.forEach((c, i) => (c.className = i < lit - 3 ? "pb-cell on" : i < lit ? "pb-cell edge" : "pb-cell"));
-        lastLit = lit;
-      }
-      if (pct) pct.textContent = `${String(Math.round(p * 100)).padStart(2, "0")}%`;
-    };
-
-    // Hover: what is under the pointer, per state.
     const onMove = (e) => {
       const r = canvas.getBoundingClientRect();
       pointer.x = e.clientX - r.left;
@@ -475,13 +507,20 @@ export default function MetricsTour() {
     };
   }, [stateRef]);
 
+  useEffect(() => {
+    const list = tabsRef.current;
+    const el = list?.children[state];
+    if (!el || list.scrollWidth <= list.clientWidth) return;
+    list.scrollTo({ left: el.offsetLeft - 16, behavior: "smooth" });
+  }, [state]);
+
   const st = STATES[state];
   const caption =
     st.key === "brain"
       ? "Cortex vertices from ICBM152, lit by the attention map"
       : st.key === "layout"
-        ? info.empty != null
-          ? `${info.empty}% white space on the sample page`
+        ? info.white != null
+          ? `${info.white}% white space on the sample page`
           : ""
         : st.key === "gaze"
           ? `${info.fix.length} predicted fixations in 3 s${info.cta ? ` · CTA seen at ${(info.cta.start / 1000).toFixed(1)} s` : ""}`
@@ -496,12 +535,15 @@ export default function MetricsTour() {
       style={{ "--mt-h": `${MT_HEIGHT_VH}vh` }}
     >
       <div className="mt-stage">
-        <div className="mt-left">
+        <header className="mt-top">
           <div className="mt-head">
             <p className="eyebrow">Metrics</p>
             <h2 id="mt-h">What each result means</h2>
           </div>
-          <div className="mt-tabs" role="tablist" aria-label="Results">
+          <p className="mt-nav-hint mono" aria-hidden="true">
+            Scroll, or pick a result
+          </p>
+          <div className="mt-tabs" role="tablist" aria-label="Results" ref={tabsRef}>
             {STATES.map((s, j) => (
               <button
                 key={s.key}
@@ -511,39 +553,17 @@ export default function MetricsTour() {
                 className={j === state ? "on" : ""}
                 onClick={() => goTo(j)}
               >
-                <span className="mono">{String(j + 1).padStart(2, "0")}</span>
-                {s.tab}
+                <span className="mt-tab-n mono">{String(j + 1).padStart(2, "0")}</span>
+                <span className="mt-tab-name">{s.tab}</span>
+                <i className="mt-fill" aria-hidden="true" />
               </button>
             ))}
           </div>
-          <div className="mt-copy" key={st.key} role="tabpanel">
-            <h3>{st.title}</h3>
-            <p className="mt-lead">{st.lead}</p>
-            <ol className="mt-how">
-              {st.how.map((h, i) => (
-                <li key={h}>
-                  <span className="mono">{String(i + 1).padStart(2, "0")}</span>
-                  {h}
-                </li>
-              ))}
-            </ol>
-            <div className="mt-assume">
-              <h4>Assumes</h4>
-              <ul>
-                {st.assumes.map(([b, t]) => (
-                  <li key={b}>
-                    <strong>{b}</strong> <span>{t}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <p className="mt-source mono">{st.source}</p>
-          </div>
-        </div>
+        </header>
 
-        <div className="mt-visual">
+        <div className={`mt-visual ${settled ? "" : "moving"}`}>
           <canvas ref={canvasRef} className="mt-canvas" aria-hidden="true" />
-          {st.key === "gaze" && geo && info.fix.length > 0 && (
+          {st.key === "gaze" && settled && geo && info.fix.length > 0 && (
             <ol className="mt-fix" aria-hidden="true">
               {info.fix.map(([x, y], i) => (
                 <li key={i} style={{ left: geo.x + x * geo.w, top: geo.y + y * geo.h, "--i": i }}>
@@ -552,42 +572,43 @@ export default function MetricsTour() {
               ))}
             </ol>
           )}
-          {tip && (
+          {tip && settled && (
             <div className="mt-tip mono" style={{ left: tip.x, top: tip.y }}>
               {tip.text}
             </div>
           )}
           <p className="mt-cap mono" key={`${st.key}-cap`}>
-            <span>{caption}</span>
-            <em>{st.hint}</em>
+            <span>{settled ? caption : `Rebuilding as ${STATES[next ?? state].tab.toLowerCase()}`}</span>
+            <em>{settled ? st.hint : "Keep scrolling"}</em>
           </p>
         </div>
 
-        <nav className="pb-progress mt-progress" aria-label="Results">
-          <div className="pb-meter" aria-hidden="true">
-            {Array.from({ length: 56 }, (_, i) => (
-              <i
-                key={i}
-                className="pb-cell"
-                style={{ "--d": `${(i * 37) % 9}`, "--r": "0", "--dx": "0px", "--dy": "0px" }}
-              />
-            ))}
-          </div>
-          <ol className="pb-marks">
-            {STATES.map((s, j) => (
-              <li key={s.key} style={{ top: `${((PER * j) / (PER * STATES.length)) * 100}%` }}>
-                <button type="button" className={j === state ? "on" : ""} onClick={() => goTo(j)} title={s.tab}>
-                  <span className="mono">{String(j + 1).padStart(2, "0")}</span>
-                  <em>{s.tab}</em>
-                </button>
+        <div className={`mt-copy ${settled ? "" : "dim"}`} key={st.key} role="tabpanel">
+          <p className="mt-count mono">
+            <b>{String(state + 1).padStart(2, "0")}</b> / {String(STATES.length).padStart(2, "0")}
+          </p>
+          <h3>{st.title}</h3>
+          <p className="mt-lead">{st.lead}</p>
+          <ol className="mt-how">
+            {st.how.map((h, i) => (
+              <li key={h}>
+                <span className="mono">{String(i + 1).padStart(2, "0")}</span>
+                {h}
               </li>
             ))}
           </ol>
-          <p className="pb-hint mono" aria-hidden="true">
-            <span className="pb-pct">00%</span>
-            <span>{state < STATES.length - 1 ? "Next result" : "Last result"}</span>
-          </p>
-        </nav>
+          <div className="mt-assume">
+            <h4>Assumes</h4>
+            <ul>
+              {st.assumes.map(([b, t]) => (
+                <li key={b}>
+                  <strong>{b}</strong> <span>{t}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <p className="mt-source mono">{st.source}</p>
+        </div>
       </div>
     </section>
   );
