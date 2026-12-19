@@ -67,7 +67,10 @@ python bench/parity_check.py some_screenshot.png --chrome /path/to/chrome   # br
   headless Chrome; the resulting predictions correlate at 0.995 or higher with the Python ones.
 - **All images.** `--images all` scores the raw model on all 1,980 images, with each image's
   centre-only guess built from the blocks it was not shown in. The calibrated model is scored on the
-  test split only, because it was fitted on training images.
+  test split only, because it was fitted on training images. On all images the raw model scores
+  −0.39 bits per fixation (95% CI −0.42 to −0.35), against 0.49 for other viewers, and ranks
+  locations about as well as the centre-only guess (AUC-Judd 0.767 vs 0.765). The test split tells
+  the same story. Results in `results/ueyes_3s_all.json`.
 
 ## Limits
 
