@@ -9,7 +9,7 @@ import PixelGaze from "../components/landing/PixelGaze";
 import PixelBlocks from "../components/landing/PixelBlocks";
 import BrainMaps from "../components/landing/BrainMaps";
 import PixelDetect from "../components/landing/PixelDetect";
-import MethodWindows from "../components/landing/MethodWindows";
+import MethodCards from "../components/landing/MethodCards";
 import ParticleBrain from "../components/landing/ParticleBrain";
 import { VERSION } from "../lib/version";
 import PrivacyLinks from "../components/PrivacyLinks";
@@ -114,7 +114,7 @@ export default function Landing() {
                 and shows its working.
               </p>
             </div>
-            <MethodWindows />
+            <MethodCards />
           </Reveal>
         </div>
       </section>
