@@ -2,17 +2,73 @@
 
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { loadSurfaceData, TERMS } from "../../lib/brain";
+import { loadSurfaceData } from "../../lib/brain";
 
 // Full-bleed section break. A flat grid of pixels, a screenshot in the abstract, folds into the
-// real ICBM152 cortex as the section scrolls into view, holds while three NeuroQuery maps light it
-// in turn, then lifts off as dust. Every particle is one vertex of the cortical surface (both
-// hemispheres, 81,924 points; half on small screens), and its light is that vertex's value in the
-// map. Scroll drives it: the section is tall and the stage is sticky. Renders only while visible.
-// With reduced motion it shows the assembled brain on one map and does not animate.
+// real ICBM152 cortex as the section scrolls into view, then holds while five NeuroQuery maps light
+// it one at a time, then lifts off as dust. Every particle is one vertex of the cortical surface (both
+// hemispheres, 81,924 points; half on small screens), and its light is that vertex's value in the map.
+// Scroll drives it: the section is tall and the stage is sticky. Each map gets a full screen of
+// scroll, mostly held still, with a short crossfade at the end, so a flick of the wheel never skips
+// one. The readout on the left names the regions and what they do. Renders only while visible.
+// With reduced motion nothing animates, and the readout's steps switch the map directly.
 
-const STEPS = ["visual", "attention", "reading"];
-const HOLD = [0.36, 0.64]; // scroll range in which the brain stays assembled
+const STEPS = [
+  {
+    key: "visual",
+    label: "Visual processing",
+    what: "The first pass over everything on the screen, before you know what you are looking at.",
+    regions: [
+      ["V1, primary visual cortex", "Maps the screen point by point and picks out edges, contrast and orientation"],
+      ["V2 and V3", "Join those edges into contours, textures and depth"],
+      ["Lateral occipital cortex", "Groups contours into shapes and whole objects"],
+    ],
+  },
+  {
+    key: "attention",
+    label: "Attention and visual search",
+    what: "Decides where the eyes go next and which part of the screen gets processed in detail.",
+    regions: [
+      ["Intraparietal sulcus", "Keeps a priority map of the screen: what stands out, weighed against what you want"],
+      ["Frontal eye fields", "Plan each eye movement and send the eyes there, three to four times a second"],
+      ["Superior parietal lobule", "Shifts attention from one place to another, even without moving the eyes"],
+    ],
+  },
+  {
+    key: "reading",
+    label: "Reading",
+    what: "Turns letter shapes into words, and words into meaning.",
+    regions: [
+      ["Visual word form area", "In the left fusiform gyrus, recognises a string of letters as a familiar word"],
+      ["Left inferior frontal gyrus", "Includes Broca's area, and assembles words and sentences"],
+      ["Left temporal cortex", "Links each word to what it means"],
+    ],
+  },
+  {
+    key: "load",
+    label: "Working memory",
+    what: "Holds what you just saw while you compare, decide or act. It keeps only a few items at a time.",
+    regions: [
+      ["Dorsolateral prefrontal cortex", "Keeps the goal and the options you are comparing active"],
+      ["Posterior parietal cortex", "Remembers where things were, so the eyes can go back to them"],
+    ],
+  },
+  {
+    key: "faces",
+    label: "Face perception",
+    what: "Faces pull the eyes in free viewing, often within the first few fixations.",
+    regions: [
+      ["Fusiform face area", "Recognises a face as a face, and whose it is"],
+      ["Occipital face area", "Picks out the parts first: eyes, nose and mouth"],
+      ["Superior temporal sulcus", "Reads where a face is looking and what it expresses"],
+    ],
+  },
+];
+// Scroll budget, in screen heights: the fold, one per map, the lift-off.
+const FOLD = 1.1;
+const PER_MAP = 1.0;
+const LIFT = 0.9;
+export const PB_HEIGHT_VH = Math.round((1 + FOLD + PER_MAP * STEPS.length + LIFT) * 100);
 const LIME = new THREE.Color("#7fee64");
 const PHOSPHOR = new THREE.Color("#ddffdc");
 const PINE = new THREE.Color("#3e4a3c");
@@ -20,12 +76,14 @@ const PINE = new THREE.Color("#3e4a3c");
 const VERT = /* glsl */ `
   attribute vec3 aStart;
   attribute float aConv;
-  attribute vec3 aAct;
+  attribute vec4 aAct;
+  attribute float aAct5;
   attribute float aRand;
   uniform mat3 uRot;
   uniform float uAssemble;
   uniform float uDissolve;
-  uniform vec3 uMix;
+  uniform vec4 uMix;
+  uniform float uMix5;
   uniform float uTime;
   uniform vec2 uMouse;
   uniform float uAspect;
@@ -58,12 +116,12 @@ const VERT = /* glsl */ `
     clip.xy = ndc * clip.w;
     gl_Position = clip;
 
-    float act = dot(aAct, uMix);
+    float act = dot(aAct, uMix) + aAct5 * uMix5;
     float depth = clamp((target.z + 80.0) / 160.0, 0.0, 1.0); // nearer points brighter
     float conv = aConv * 0.5 + 0.5;
-    vLum = mix(0.4, mix(0.32, 0.9, smoothstep(0.25, 0.8, conv)) * (0.45 + 0.55 * depth), a);
+    vLum = mix(0.4, mix(0.22, 0.72, smoothstep(0.25, 0.8, conv)) * (0.45 + 0.55 * depth), a);
     vAct = act * a;
-    vAlpha = (1.0 - d) * mix(0.7, 1.0, a);
+    vAlpha = (1.0 - d) * mix(0.7, mix(0.8, 1.0, smoothstep(0.1, 0.4, act)), a);
     gl_PointSize = uSize * mix(1.0, 1.0 + 0.6 * act, a) * (1.0 - 0.4 * d);
   }
 `;
@@ -117,6 +175,21 @@ export default function ParticleBrain() {
   const canvasRef = useRef(null);
   const [step, setStep] = useState(0);
   const [phase, setPhase] = useState("fold");
+  const forcedRef = useRef({ step: null, redraw: null });
+
+  // A step in the readout scrolls to that map; with reduced motion it switches the map in place.
+  const goTo = (j) => {
+    const section = sectionRef.current;
+    if (!section) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      forcedRef.current.step = j;
+      setStep(j);
+      forcedRef.current.redraw?.();
+      return;
+    }
+    const top = section.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: top + (FOLD + PER_MAP * (j + 0.35)) * window.innerHeight, behavior: "smooth" });
+  };
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -144,7 +217,8 @@ export default function ParticleBrain() {
       uRot: { value: new THREE.Matrix3() },
       uAssemble: { value: reduce ? 1 : 0 },
       uDissolve: { value: 0 },
-      uMix: { value: new THREE.Vector3(1, 0, 0) },
+      uMix: { value: new THREE.Vector4(1, 0, 0, 0) },
+      uMix5: { value: 0 },
       uTime: { value: 0 },
       uMouse: { value: new THREE.Vector2(9, 9) },
       uAspect: { value: 1 },
@@ -163,7 +237,8 @@ export default function ParticleBrain() {
       const n = perHemi * 2;
       const pos = new Float32Array(n * 3);
       const conv = new Float32Array(n);
-      const act = new Float32Array(n * 3);
+      const act = new Float32Array(n * 4);
+      const act5 = new Float32Array(n);
       const rand = new Float32Array(n);
 
       // Centre of the left hemisphere's bounding box, so the pair sits around the origin.
@@ -181,7 +256,7 @@ export default function ParticleBrain() {
         cz = (minZ + maxZ) / 2;
 
       // Robust top of each map, so one hot vertex does not wash out the rest.
-      const termIdx = STEPS.map((k) => meta.terms.findIndex((t) => t.key === k));
+      const termIdx = STEPS.map((st) => meta.terms.findIndex((t) => t.key === st.key));
       const top = termIdx.map((ti) => {
         const s = values
           .slice(ti * 2 * nv, ti * 2 * nv + 2 * nv)
@@ -202,7 +277,9 @@ export default function ParticleBrain() {
           pos[o * 3 + 2] = -mx;
           conv[o] = convexity[v];
           termIdx.forEach((ti, j) => {
-            act[o * 3 + j] = Math.min(1, values[ti * 2 * nv + hemi * nv + v] / top[j]);
+            const x = Math.min(1, values[ti * 2 * nv + hemi * nv + v] / top[j]);
+            if (j < 4) act[o * 4 + j] = x;
+            else act5[o] = x;
           });
           rand[o] = ((o * 2654435761) % 1000) / 1000;
           k++;
@@ -213,7 +290,8 @@ export default function ParticleBrain() {
       geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
       geo.setAttribute("aStart", new THREE.BufferAttribute(startGrid(n, 900, 520, 0), 3));
       geo.setAttribute("aConv", new THREE.BufferAttribute(conv, 1));
-      geo.setAttribute("aAct", new THREE.BufferAttribute(act, 3));
+      geo.setAttribute("aAct", new THREE.BufferAttribute(act, 4));
+      geo.setAttribute("aAct5", new THREE.BufferAttribute(act5, 1));
       geo.setAttribute("aRand", new THREE.BufferAttribute(rand, 1));
       geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1000);
       const mat = new THREE.ShaderMaterial({
@@ -228,12 +306,10 @@ export default function ParticleBrain() {
       start();
     });
 
-    // Scroll progress through the section, 0 at the top entering the viewport, 1 at its end.
-    const progress = () => {
-      const r = section.getBoundingClientRect();
-      const span = r.height - window.innerHeight;
-      return Math.min(1, Math.max(0, -r.top / Math.max(1, span)));
-    };
+    // How far the section has scrolled, in screen heights from its top reaching the top of the viewport.
+    const scrolled = () => Math.max(0, -section.getBoundingClientRect().top / window.innerHeight);
+    let u = 0; // smoothed, so a jump of the wheel still plays as motion
+    forcedRef.current.redraw = () => start();
 
     let yaw = -0.55,
       pitch = 0.12,
@@ -264,10 +340,10 @@ export default function ParticleBrain() {
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       // Keep the brain about two thirds of the stage, on wide and narrow screens alike.
-      camera.position.z = w / h < 1 ? 600 / Math.max(0.55, w / h) : 440;
-      // On wide screens the copy sits on the left, so the brain moves right of centre.
-      if (w > 900) camera.setViewOffset(w, h, -w * 0.12, 0, w, h);
-      else camera.clearViewOffset();
+      camera.position.z = w / h < 1 ? 640 / Math.max(0.55, w / h) : 560;
+      // On wide screens the readout takes the left side, so the brain sits in the right half.
+      if (w > 900) camera.setViewOffset(w, h, -w * 0.22, 0, w, h);
+      else camera.setViewOffset(w, h, 0, h * 0.04, w, h);
       camera.updateProjectionMatrix();
       uniforms.uAspect.value = w / h;
       uniforms.uSize.value = (small ? 2.2 : 2.6) * renderer.getPixelRatio();
@@ -282,25 +358,37 @@ export default function ParticleBrain() {
     const frame = (t) => {
       raf = 0;
       if (disposed || !points) return;
-      const p = reduce ? 0.5 : progress();
+      const target = scrolled();
+      u += (target - u) * 0.12;
+      if (Math.abs(target - u) < 0.0005) u = target;
       uniforms.uTime.value = t / 1000;
 
-      uniforms.uAssemble.value = reduce ? 1 : Math.min(1, p / HOLD[0]);
-      uniforms.uDissolve.value = reduce ? 0 : Math.max(0, (p - HOLD[1]) / (1 - HOLD[1]));
+      const fold = reduce ? 1 : Math.min(1, u / FOLD);
+      uniforms.uAssemble.value = fold;
+      const total = FOLD + PER_MAP * STEPS.length;
+      uniforms.uDissolve.value = reduce ? 0 : Math.min(1, Math.max(0, (u - total) / LIFT));
 
-      // Three maps across the hold, crossfading.
-      const h = Math.min(1, Math.max(0, (p - HOLD[0]) / (HOLD[1] - HOLD[0])));
-      const f = h * (STEPS.length - 1);
-      const i = Math.min(STEPS.length - 2, Math.floor(f));
-      const w = reduce ? 0 : Math.min(1, Math.max(0, (f - i - 0.3) / 0.4));
-      const mix = [0, 0, 0];
-      mix[i] = 1 - w;
-      mix[i + 1] = w;
-      uniforms.uMix.value.set(mix[0], mix[1], mix[2]);
-      const s = reduce ? 0 : Math.round(f);
+      // Each map holds for three quarters of its screen, then crossfades into the next.
+      let seg, w;
+      if (reduce || forcedRef.current.step != null) {
+        seg = forcedRef.current.step ?? 0;
+        w = 0;
+      } else {
+        const f = Math.min(STEPS.length - 0.0001, Math.max(0, (u - FOLD) / PER_MAP));
+        seg = Math.floor(f);
+        w = seg < STEPS.length - 1 ? Math.min(1, Math.max(0, (f - seg - 0.75) / 0.25)) : 0;
+        w = w * w * (3 - 2 * w);
+      }
+      const mix = new Array(STEPS.length).fill(0);
+      mix[seg] = 1 - w;
+      if (w > 0) mix[seg + 1] = w;
+      uniforms.uMix.value.set(mix[0], mix[1], mix[2], mix[3]);
+      uniforms.uMix5.value = mix[4];
+      const s = w > 0.5 ? seg + 1 : seg;
       if (s !== lastStep) setStep((lastStep = s));
-      const ph = p < HOLD[0] * 0.9 ? "fold" : p > HOLD[1] ? "lift" : "hold";
+      const ph = fold < 0.9 ? "fold" : uniforms.uDissolve.value > 0.05 ? "lift" : "hold";
       if (ph !== lastPhase) setPhase((lastPhase = ph));
+      const p = Math.min(1, u / (total + LIFT));
 
       // A slow turn across the scroll, plus the pointer.
       yaw += (tYaw - 0.55 + p * 1.1 - yaw) * 0.06;
@@ -309,7 +397,7 @@ export default function ParticleBrain() {
       uniforms.uRot.value.setFromMatrix4(m);
 
       renderer.render(scene, camera);
-      if (visible && !reduce) raf = requestAnimationFrame(frame);
+      if (visible && (!reduce || Math.abs(scrolled() - u) > 0.0005)) raf = requestAnimationFrame(frame);
     };
     const start = () => {
       if (!raf && points) raf = requestAnimationFrame(frame);
@@ -342,30 +430,54 @@ export default function ParticleBrain() {
     };
   }, []);
 
-  const term = TERMS[STEPS[step]] || TERMS.visual;
+  const cur = STEPS[step] || STEPS[0];
 
   return (
-    <section className="pb" ref={sectionRef} aria-labelledby="pb-h">
+    <section className="pb" ref={sectionRef} aria-labelledby="pb-h" style={{ "--pb-h": `${PB_HEIGHT_VH}vh` }}>
       <div className="pb-stage">
         <canvas ref={canvasRef} className="pb-canvas" aria-hidden="true" />
-        <div className="pb-copy">
-          <p className="eyebrow">The data</p>
-          <h2 id="pb-h">Every point is a vertex of a real cortex</h2>
-          <p className="sub">
-            Each point is one vertex of the ICBM152 cortical surface, lit by NeuroQuery maps of where 13,000 studies
-            place each function.
-          </p>
-        </div>
-        <div className={`pb-caption ${phase}`} aria-live="polite">
-          <ol className="pb-steps">
-            {STEPS.map((k, j) => (
-              <li key={k} className={j === step ? "on" : ""}>
-                <span className="mono">{String(j + 1).padStart(2, "0")}</span>
-                {TERMS[k].label}
-              </li>
-            ))}
-          </ol>
-          <p className="pb-regions mono">{term.regions}</p>
+        <div className="pb-left">
+          <div className="pb-copy">
+            <p className="eyebrow">The data</p>
+            <h2 id="pb-h">Every point is a vertex of a real cortex</h2>
+            <p className="sub">
+              Each point is one vertex of the ICBM152 cortical surface, lit by the NeuroQuery map of where 13,000
+              studies place each function.
+            </p>
+          </div>
+
+          <div className={`pb-readout ${phase}`} aria-live="polite">
+            <p className="pb-count mono">
+              <b>{String(step + 1).padStart(2, "0")}</b> / {String(STEPS.length).padStart(2, "0")}
+            </p>
+            <div className="pb-fn" key={cur.key}>
+              <h3>{cur.label}</h3>
+              <p className="pb-what">{cur.what}</p>
+              <ul className="pb-regions">
+                {cur.regions.map(([name, does]) => (
+                  <li key={name}>
+                    <strong>{name}</strong>
+                    <span>{does}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <ol className="pb-rail">
+              {STEPS.map((st, j) => (
+                <li key={st.key}>
+                  <button
+                    type="button"
+                    className={j === step ? "on" : j < step ? "done" : ""}
+                    onClick={() => goTo(j)}
+                    aria-current={j === step ? "step" : undefined}
+                  >
+                    <i aria-hidden="true" />
+                    <span>{st.label}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
       </div>
     </section>
