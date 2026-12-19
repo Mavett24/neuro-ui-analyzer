@@ -199,7 +199,7 @@ export default function GazePlayer({ preview, saliency, path, heat, cta }) {
                   height: `${cta.box.h * 100}%`,
                 }}
               >
-                <b>CTA {cta.confidencePct}%</b>
+                <b>CTA match {cta.confidencePct}%</b>
               </span>
             )}
             {!started && <span className="gaze-wait">Scroll here to play the first 3 seconds</span>}
@@ -282,7 +282,7 @@ export default function GazePlayer({ preview, saliency, path, heat, cta }) {
           </ol>
         </section>
         <section className="trace">
-          <h4>Functions recruited</h4>
+          <h4>What each moment is spent on</h4>
           <div className="raster" style={{ "--bins": WINDOW / BIN }}>
             {TRACE_ROWS.map(([key, label], r) => (
               <div key={key} className="raster-row">
@@ -313,8 +313,9 @@ export default function GazePlayer({ preview, saliency, path, heat, cta }) {
             </div>
           </div>
           <p className="how">
-            Illustrative: what each fixation lands on, mapped to the functions in the brain section. During a jump,
-            visual intake is suppressed while attention picks the next target.
+            Derived from the predicted fixations: what each one lands on, and when the eyes are jumping (visual intake
+            drops during a jump). This is not a brain signal. The brain maps come from fMRI, which cannot resolve events
+            this fast.
           </p>
         </section>
       </div>

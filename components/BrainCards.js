@@ -97,7 +97,7 @@ function Meter({ weight }) {
   const n = 24;
   const on = Math.round(weight * n);
   return (
-    <div className="meter" role="img" aria-label={`Engagement ${weight.toFixed(2)} of 1`}>
+    <div className="meter" role="img" aria-label={`Estimated demand ${weight.toFixed(2)} of 1`}>
       {Array.from({ length: n }, (_, i) => {
         const [R, G, B] = ramp(0.15 + (0.8 * i) / n);
         return <i key={i} style={i < on ? { background: `rgb(${R}, ${G}, ${B})` } : undefined} />;
@@ -135,7 +135,7 @@ export default function BrainCards({ items, deep = false }) {
             </div>
             <div className="diag-num">
               {w.weight.toFixed(2)}
-              <small>engagement, 0 to 1</small>
+              <small>estimated demand, 0 to 1</small>
             </div>
           </>
         );

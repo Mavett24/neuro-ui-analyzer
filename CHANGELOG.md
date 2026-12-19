@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+A research audit of every claim the tool makes. See the grades and the validation plan in `docs/METHOD.md`.
+
+### Changed
+
+- The gaze model's training data is now described correctly: eye tracking on video plus SALICON's mouse-contingent viewing on photos. The MIT1003 citation is replaced with SALICON (Jiang et al. 2015).
+- The scanpath holds a 250 ms central fixation before the first saccade, so "CTA seen at" times are no longer early by one fixation.
+- The strip under the gaze playback now shows what each moment is spent on, not brain functions, since the fMRI maps have no millisecond resolution.
+- The colour card no longer claims V4: its map overlaps object recognition. Reward is now "Value cues" and decision is now "Choice between options", with their caveats on the cards.
+- Copy says "likely to engage", "human viewing data" and "match score" where the evidence allows no more. Only WCAG contrast is presented as a published limit.
+- The brain scale is described as a descriptive sum of z-scores, not a significance test.
+
+### Fixed
+
+- Cerebellar lobule VI was labelled "anterior lobe". It belongs to the posterior lobe.
+- Fusiform and lingual cortex next to the cerebellum showed as "cerebellum" on hover. Surface vertices now take the nearest cortical label, and active points on that border in the MRI slices are named after the nearest cortex (`lib/atlas.js`).
+
 ## [1.0.0] - 2026-11-18
 
 Launch. The tool is free to use, open source under the MIT license, and the first public release.

@@ -435,7 +435,7 @@ export default function BrainSurface({ weights }) {
               {tip.side && <span className="side">{tip.side} hemisphere</span>}
               {tip.about && <p>{tip.about}</p>}
               <p className="why">
-                Weighted z {tip.value.toFixed(1)}
+                Summed score {tip.value.toFixed(1)}
                 {tip.drivers.length ? `. Driven by: ${tip.drivers.join(", ")}.` : ""}
               </p>
             </div>
@@ -456,7 +456,7 @@ export default function BrainSurface({ weights }) {
               <span>{range[0].toFixed(1)}</span>
               <i />
               <span>{range[1].toFixed(1)}</span>
-              <em>weighted z</em>
+              <em>summed z, descriptive</em>
             </div>
           )}
           <p className="drag-hint">

@@ -16,6 +16,12 @@ describe("predicted scanpath", () => {
     expect(first.y).toBeCloseTo(0.3, 1);
   });
 
+  it("holds a central fixation before the first saccade", () => {
+    const [first] = computeScanpath(map()).fixations;
+    expect(first.saccade).toBeGreaterThan(0);
+    expect(first.start).toBeGreaterThanOrEqual(250 + first.saccade);
+  });
+
   it("moves on after each fixation (inhibition of return)", () => {
     const { fixations } = computeScanpath(map());
     for (let i = 1; i < fixations.length; i++) {

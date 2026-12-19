@@ -21,7 +21,7 @@ const FOUND = [
 const COUNTS = [
   ["Text", "3 blocks"],
   ["Actions", "8"],
-  ["Reward cues", "1"],
+  ["Value cues", "1"],
   ["Faces", "0"],
 ];
 
