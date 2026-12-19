@@ -84,7 +84,9 @@ export default function UploadHero({ onFile, onBrowse, error }) {
           <span>Drop in a screen.</span>
           <span className="l2">Get the report.</span>
         </h1>
-        <p className="up-lead">Predicted gaze, a layout check and the brain systems it engages, in a few seconds.</p>
+        <p className="up-lead">
+          Predicted gaze, a layout check and the brain systems it is likely to engage, in a few seconds.
+        </p>
 
         <button type="button" className="up-drop" onClick={onBrowse} aria-describedby="up-formats">
           {drag && <PixelField mode="busy" cell={8} className="up-scan" />}

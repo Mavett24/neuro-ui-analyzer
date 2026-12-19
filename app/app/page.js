@@ -416,13 +416,13 @@ export default function Analyzer() {
               {result && (
                 <p className="hint">
                   {unisal
-                    ? "Predicted by UNISAL, a model trained on human eye-tracking data (natural images and video, not UIs). It cannot see motion, so animated elements are likely underrated."
+                    ? "Predicted by UNISAL, a model fine-tuned on human eye-tracking data (MIT1003: natural photos, 3 seconds of free viewing). No UIs were in its training data, and it cannot see motion, so animated elements are likely underrated."
                     : "Contrast-based fallback, because the gaze model could not load. It is not trained on eye-tracking data."}
                   {
                     " The numbered path is a predicted order of fixations derived from that map (winner-take-all with inhibition of return, Itti, Koch & Niebur, 1998), not a recording."
                   }
                   {cta
-                    ? " The outline marks the detected primary button, with the detection confidence."
+                    ? " The outline marks the detected primary button, with its match score (a heuristic, not a probability)."
                     : " No filled button was detected with enough confidence, so none is outlined."}
                 </p>
               )}
@@ -514,7 +514,7 @@ export default function Analyzer() {
               <p className="eyebrow">03 Brain</p>
               <h2>Regions likely engaged</h2>
               <p className="sub">
-                An estimate, not a scan: real meta-analytic brain maps, weighted by what was measured in your design.
+                An estimate, not a scan: meta-analytic brain maps, weighted by what was measured in your design.
               </p>
               {!result ? (
                 <div className="brain-grid" aria-hidden="true">
@@ -543,8 +543,7 @@ export default function Analyzer() {
                         <h3>Deep research analysis</h3>
                         <p>
                           Reads what is in the design to add six content-based functions to the brain above (reading,
-                          faces, objects, scenes, reward, decision making), then writes a summary with suggested
-                          changes.
+                          faces, objects, scenes, value cues, choice), then writes a summary with suggested changes.
                         </p>
                         <p className="hint">
                           Sends a downscaled copy of the image to Mistral AI (an EU company, not used for training).
@@ -587,11 +586,11 @@ export default function Analyzer() {
               )}
 
               <p className="hint">
-                The maps come from NeuroQuery (Dockes et al., 2020, eLife), built from about 13,000 published studies.
+                The maps come from NeuroQuery (Dockès et al., 2020, eLife), built from about 13,000 published studies.
                 The 3D brain is the ICBM152 cortical surface (the right hemisphere shape is a mirror of the left, the
                 data on it is real right-hemisphere data). Deep structures such as the striatum only show in the MRI
-                slices. Each card shows that function&apos;s own map from the side, and the engagement value is this
-                tool&apos;s model of how strongly your design engages it, not a measurement.
+                slices. Each card shows that function&apos;s own map from the side, and the value is this tool&apos;s
+                estimate of how much your design asks of that function, not a measurement.
               </p>
             </section>
           </>

@@ -41,7 +41,7 @@ Every number is an estimate, it says so, and it shows how it was computed. The s
 
 | | |
 | --- | --- |
-| **Predicted attention**<br>A saliency model trained on human eye-tracking predicts a gaze heatmap. A scanpath model turns it into an ordered sequence of fixations over the first 3 seconds, and reports whether and when the primary CTA gets seen. | <img src="docs/screenshots/attention.webp" alt="Attention heatmap and scanpath" width="420"> |
+| **Predicted attention**<br>A saliency model fine-tuned on human eye-tracking (MIT1003) predicts a gaze heatmap. A scanpath model turns it into an ordered sequence of fixations over the first 3 seconds, and reports whether and when the primary CTA gets seen. | <img src="docs/screenshots/attention.webp" alt="Attention heatmap and scanpath" width="420"> |
 | **Layout diagnostics**<br>Six measures computed straight from the pixels, with no AI: white space, visual clutter, colour palette, left/right balance, CTA contrast and attention on the CTA. Each card shows the data behind its number. | <img src="docs/screenshots/layout.webp" alt="Layout diagnostic cards" width="420"> |
 | **Brain regions**<br>Ten meta-analytic brain maps from about 13,000 neuroimaging studies, weighted by what was measured in the design. Shown on a rotatable 3D cortex and as MRI slices with region names. | <img src="docs/screenshots/brain.webp" alt="3D brain view" width="420"> |
 | **History**<br>Every analysis is saved in the browser. Reopening one restores the exact report instantly, with nothing recomputed and nothing uploaded. | <img src="docs/screenshots/history.webp" alt="History page" width="420"> |
@@ -124,9 +124,11 @@ The gaze model, layout analysis, brain maps and history all run in the browser. 
 
 This is a prediction tool, not a measurement of real users.
 
-- **The gaze model was trained on photos, not interfaces.** It's a strong prior for where people look, not a recording. It also can't see motion, so animated elements are likely underrated.
+Every step in [docs/METHOD.md](docs/METHOD.md) is graded by the strength of its evidence: measured, published but applied outside its conditions, or a model choice made for this tool.
+
+- **The gaze model was trained on photos and video, not interfaces.** It's a strong prior for where people look, not a recording. It also can't see motion, so animated elements are likely underrated.
 - **Free viewing only.** The prediction covers the first seconds without a specific task in mind.
-- **The brain view is an estimate, not a scan.** The maps describe where research places each function across a population. How strongly a design engages each one is this tool's model, and the formula is shown on every card.
+- **The brain view is an estimate, not a scan.** The maps describe where research places each function across a population. How much a design asks of each one is this tool's model, set by hand and shown as a formula on every card. Before the deep analysis, the view changes little between designs: the cards carry the differences.
 - **Only filled buttons count as CTA candidates.** Ghost buttons and text links are skipped.
 - **The deep analysis can misread a screen.** The measured numbers stay the evidence.
 

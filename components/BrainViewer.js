@@ -5,8 +5,9 @@ import { useLatest } from "../lib/hooks";
 import { blend, loadBrainData } from "../lib/brain";
 import BrainSurface from "./BrainSurface";
 import { REGIONS } from "../lib/regions";
+import { describePoint, loadAtlas } from "../lib/atlas";
 
-const Z_MIN = 3; // lowest display threshold, in weighted z units
+const Z_MIN = 3; // lowest display threshold, on the summed weighted-z scale
 
 // Red to yellow, the convention for positive activation in fMRI figures.
 const ACTIVATION = {
@@ -49,7 +50,7 @@ function BrainSlices({ weights }) {
           nvRef.current = nv;
         }
         const nv = nvRef.current;
-        const data = await loadBrainData();
+        const [data, atlas] = await Promise.all([loadBrainData(), loadAtlas().catch(() => null)]);
         const { file, max, hi, peakMm } = blend(data, weights);
         if (cancelled) return;
         url = URL.createObjectURL(new Blob([file]));
@@ -68,11 +69,16 @@ function BrainSlices({ weights }) {
         volumes.push({ url: "/brain/aal.nii.gz", name: "atlas.nii.gz", opacity: 0, colorbarVisible: false });
         nv.onLocationChange = (d) => {
           const get = (n) => d.values.find((v) => v.name === n)?.value;
+          const mm = [d.mm[0], d.mm[1], d.mm[2]].map((v) => Math.round(v));
+          const z = get("activation.nii") || 0;
+          const lo = Math.max(Z_MIN, hi * 0.25);
           setLoc({
-            mm: [d.mm[0], d.mm[1], d.mm[2]].map((v) => Math.round(v)),
-            region: REGIONS[Math.round(get("atlas.nii.gz") || 0)] || null,
-            z: get("activation.nii") || 0,
-            lo: Math.max(Z_MIN, hi * 0.25),
+            mm,
+            // A strict atlas lookup can name the cerebellum for a fusiform hotspot, so active points
+            // on that border are named after the nearest cortex (lib/atlas.js).
+            region: atlas ? describePoint(atlas, mm, z >= lo) : REGIONS[Math.round(get("atlas.nii.gz") || 0)] || null,
+            z,
+            lo,
           });
         };
         await nv.loadVolumes(volumes);
@@ -135,7 +141,7 @@ function BrainSlices({ weights }) {
               <p className="why">
                 {loc.z >= loc.lo ? (
                   <>
-                    Highlighted here: weighted z <b>{loc.z.toFixed(1)}</b>.
+                    Highlighted here: summed score <b>{loc.z.toFixed(1)}</b>.
                   </>
                 ) : (
                   "Not highlighted here: this spot is below the display threshold."
@@ -161,7 +167,8 @@ function BrainSlices({ weights }) {
           </li>
           <li>
             <b>Colour is the estimate.</b> Red areas are linked to processing what is in your design, yellow more
-            strongly. The bar underneath is the scale (a weighted z-score). Uncoloured areas fall below the threshold.
+            strongly. The bar underneath is the scale: the weighted sum of the literature&apos;s z-scores, a descriptive
+            scale rather than a significance test. Uncoloured areas fall below the threshold.
           </li>
           <li>
             <b>

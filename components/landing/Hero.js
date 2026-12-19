@@ -30,7 +30,7 @@ export default function Hero() {
           </h1>
           <p className="lp-lead">
             Predict where attention lands, check your layout against perception research, and see which brain systems
-            your design engages. Before you spend a user test on it.
+            your design is likely to engage. Before you spend a user test on it.
           </p>
           <div className="lp-actions">
             <a className="pill lp-press" href="/app">

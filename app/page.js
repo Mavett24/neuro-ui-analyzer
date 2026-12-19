@@ -174,7 +174,7 @@ export default function Landing() {
         how={[
           "Screen read in small blocks",
           "Blocks sorted into empty, detail and imagery",
-          "Measures checked against published thresholds",
+          "Contrast checked against WCAG, other limits are working defaults",
         ]}
         assumes={[
           ["Filled buttons only", "ghost buttons and text links are skipped"],
@@ -193,7 +193,7 @@ export default function Landing() {
         id="m-brain"
         name="Brain regions"
         title="Brain maps from 13,000 studies"
-        lead="Real meta-analytic brain maps, weighted by what was measured in your design."
+        lead="Meta-analytic brain maps, weighted by what was measured in your design."
         how={[
           "One NeuroQuery map per function",
           "Weights from your measurements, formula shown",

@@ -19,7 +19,7 @@ The region descriptions in `lib/regions.js` were written for this project and ar
 
 Droste, R., Jiao, J., & Noble, J. A. (2020). _Unified Image and Video Saliency Modeling._ ECCV.
 
-Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Modified for this project: the pretrained image branch was exported to ONNX for in-browser inference. No retraining.
+Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Modified for this project: the authors' MIT1003-fine-tuned checkpoint (`weights_ft_mit1003.pth`) was exported to ONNX for in-browser inference, image branch only, with the SALICON image prior. No retraining.
 
 ## NeuroQuery
 

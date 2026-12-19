@@ -46,8 +46,8 @@ const STEPS = [
     name: "Brain areas",
     time: "under 1s",
     where: "On your device",
-    title: "See which brain systems it engages",
-    body: "Real meta-analytic brain maps, weighted by what your design measured.",
+    title: "See which brain systems it is likely to engage",
+    body: "Meta-analytic brain maps, weighted by what your design measured.",
     out: ["3D surface and MRI slices", "Every region named"],
   },
   {
@@ -391,7 +391,7 @@ function BrainViz() {
 const REVIEW = [
   [
     "verdict",
-    "The headline wins the first fixation and **the orange button is reached third, at 0.9s**, after a detour to the 3D object. After that the gaze returns to the headline and never comes back to it.",
+    "The headline wins the first fixation and **the orange button is reached third, at 1.2s**, after a detour to the 3D object. After that the gaze returns to the headline and never comes back to it.",
   ],
   [
     "issue",
@@ -413,8 +413,8 @@ const DEEP = [
   ["Faces", 0],
   ["Objects", 0.28],
   ["Scenes", 0],
-  ["Reward and value", 0.33],
-  ["Decision making", 0.79],
+  ["Value cues", 0.33],
+  ["Choice between options", 0.79],
 ];
 
 // Where each review line starts in the typed-out text (lines are joined with a newline).
