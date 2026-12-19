@@ -10,6 +10,7 @@ import PixelGaze from "../components/landing/PixelGaze";
 import PixelBlocks from "../components/landing/PixelBlocks";
 import BrainMaps from "../components/landing/BrainMaps";
 import PixelDetect from "../components/landing/PixelDetect";
+import ParticleBrain from "../components/landing/ParticleBrain";
 import { VERSION } from "../lib/version";
 import PrivacyLinks from "../components/PrivacyLinks";
 
@@ -105,6 +106,8 @@ export default function Landing() {
           <FlowDemo />
         </div>
       </section>
+
+      <ParticleBrain />
 
       <PixelDivider from={VOID} to={LIGHT} />
       <section className="band light" id="method">

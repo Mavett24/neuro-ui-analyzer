@@ -36,7 +36,7 @@
 .lp-hero { position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--border-soft); }
 .shader-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; display: block; }
 .lp-hero-inner { max-width: var(--wrap); margin: 0 auto; padding: 88px 24px 104px; min-height: min(820px, calc(100svh - 64px)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
-.lp-badge { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 28px; padding: 6px 12px 6px 10px; border: 1px solid var(--pine); border-radius: 9999px; background: rgba(24, 24, 24, 0.6); backdrop-filter: blur(8px); font: 500 12px/1.33 var(--font-ui); text-transform: uppercase; letter-spacing: 0.05em; color: var(--moss-70); }
+.lp-badge { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 24px; font: 400 13px/1.33 var(--font-mono); letter-spacing: 0; color: var(--sage-60); }
 .lp-badge i { width: 6px; height: 6px; background: var(--lime); }
 .lp-hero h1 { font-size: clamp(42px, 4.2vw, 68px); font-weight: 300; line-height: 1.04; letter-spacing: -0.032em; }
 .lp-hero h1 span { display: block; }
@@ -368,7 +368,7 @@
 
 /* ---------- Footer, try it ---------- */
 .lp-foot { max-width: var(--wrap); margin: 0 auto; padding: 96px 24px 48px; scroll-margin-top: 80px; }
-.lp-cta { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: end; padding: 64px; border: 1px solid var(--border); border-radius: 12px; background-color: var(--ground); background-image: radial-gradient(ellipse 60% 90% at 100% 0%, rgba(127, 238, 100, 0.09), transparent 70%), radial-gradient(rgba(62, 74, 60, 0.5) 1px, transparent 1px); background-size: auto, 16px 16px; }
+.lp-cta { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: end; padding: 64px; border: 1px solid var(--border); border-radius: 12px; background-color: var(--ground); background-image: radial-gradient(rgba(62, 74, 60, 0.5) 1px, transparent 1px); background-size: 16px 16px; }
 .lp-cta h2 { font-weight: 300; font-size: clamp(36px, 4.2vw, 56px); letter-spacing: -0.028em; }
 .lp-cta-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; }
 
@@ -455,4 +455,31 @@
 }
 @media (max-width: 640px) {
   .lp-cta { padding: 28px 20px; }
+}
+
+/* Particle brain: a full-bleed section break. The section is tall and the stage sticks, so the
+   scroll drives the fold, the three maps and the lift-off. */
+.pb { position: relative; height: 300vh; background: var(--void); border-top: 1px solid var(--border-soft); }
+.pb-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+.pb-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pb-copy { position: absolute; left: max(24px, calc((100vw - var(--wrap)) / 2 + 24px)); top: 104px; max-width: 440px; pointer-events: none; }
+.pb-copy h2 { margin: 0; }
+.pb-caption { position: absolute; left: max(24px, calc((100vw - var(--wrap)) / 2 + 24px)); bottom: 48px; display: flex; flex-direction: column; gap: 12px; transition: opacity 400ms var(--ease-out); }
+.pb-caption.fold, .pb-caption.lift { opacity: 0; }
+.pb-steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 24px; font-size: 14px; color: var(--deep-fern); }
+.pb-steps li { display: flex; gap: 8px; align-items: baseline; transition: color 300ms var(--ease-out); }
+.pb-steps li .mono { font-size: 12px; }
+.pb-steps li.on { color: var(--phosphor); }
+.pb-steps li.on .mono { color: var(--lime); }
+.pb-regions { margin: 0; font-size: 12px; color: var(--sage-60); }
+@media (max-width: 700px) {
+  .pb { height: 240vh; }
+  .pb-copy { top: 72px; right: 24px; }
+  .pb-caption { right: 24px; bottom: 32px; }
+  .pb-steps { flex-direction: column; gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pb { height: auto; }
+  .pb-stage { position: relative; height: 100svh; }
+  .pb-caption.fold, .pb-caption.lift { opacity: 1; }
 }
