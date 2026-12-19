@@ -1,0 +1,594 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { C, rgb, sampleGrid } from "./pixel";
+import { loadSurfaceData } from "../../lib/brain";
+import { REGIONS } from "../../lib/regions";
+import { useLatest } from "../../lib/hooks";
+
+// Metrics as one full-height stage. The section is tall and the stage sticks; scrolling steps
+// through the four results the report shows, and one field of particles rebuilds itself for each:
+//   brain   the real ICBM152 cortex (one particle per sampled vertex), lit by the attention map
+//   layout  the sample screenshot in blocks, sorted into empty, detail and imagery
+//   gaze    the same blocks lit by the sample's predicted gaze, with its fixations in order
+//   deep    the same blocks with what the vision model found on the sample, by kind
+// Each state is interactive: hover names the region, the block type, opens a fovea, or names
+// the found element. Tabs and the pixel meter jump between states. With reduced motion the tabs
+// switch states in place and nothing animates.
+
+const COLS = 96,
+  ROWS = 48;
+const N = COLS * ROWS;
+const PER = 1; // screens of scroll per state
+const TAIL = 0.3;
+
+const STATES = [
+  {
+    key: "brain",
+    tab: "Brain model",
+    title: "Brain maps from 13,000 studies",
+    lead: "Meta-analytic brain maps, weighted by what was measured in your design.",
+    how: [
+      "One NeuroQuery map per function",
+      "Weights from your measurements, formula shown",
+      "Drawn on the ICBM152 surface, AAL region names",
+    ],
+    assumes: [
+      ["An estimate, not a scan", "no brain is recorded"],
+      ["Population average", "where research places a function, not one person"],
+    ],
+    source: "NeuroQuery, Dockès et al. 2020 · ICBM152 · AAL atlas, Tzourio-Mazoyer et al. 2002",
+    hint: "Hover to name a region",
+  },
+  {
+    key: "layout",
+    tab: "Layout check",
+    title: "A layout check you can audit",
+    lead: "Six measures straight from the pixels. No AI, and the same numbers every time.",
+    how: [
+      "Screen read in small blocks",
+      "Blocks sorted into empty, detail and imagery",
+      "Contrast checked against WCAG, other limits are working defaults",
+    ],
+    assumes: [
+      ["Filled buttons only", "ghost buttons and text links are skipped"],
+      ["Context matters", "a splash screen is not a dashboard"],
+    ],
+    source: "WCAG 2.2 · 1.4.11 Non-text Contrast · OKLab colour space",
+    hint: "Hover to read a block",
+  },
+  {
+    key: "gaze",
+    tab: "Predicted gaze",
+    title: "Attention, from real eye‑tracking",
+    lead: "A published gaze model, trained on where real people looked, predicts the first three seconds.",
+    how: [
+      "Gaze model trained on human fixations",
+      "Fixation map computed in your browser",
+      "Scanpath from winner-take-all and inhibition of return",
+    ],
+    assumes: [
+      ["Free viewing", "no specific task in mind"],
+      ["First 3 seconds", "before reading and intent take over"],
+      ["Still image", "motion pulls the eye, so animation is underrated"],
+      ["Trained on photos", "a strong prior for UIs, not a recording"],
+    ],
+    source: "UNISAL, Droste et al. 2020 · MIT1003, Judd et al. 2009 · Itti, Koch & Niebur 1998",
+    hint: "Hover for the fovea",
+  },
+  {
+    key: "deep",
+    tab: "Deep research",
+    title: "A review that gives its reasons",
+    lead: "On request, a vision model reads the screen's content and names the principle behind each issue.",
+    how: [
+      "Finds text, faces, objects, prices and actions",
+      "Adds six content-based brain functions",
+      "Cites Hick's law, Fitts's law, Gestalt and hierarchy",
+    ],
+    assumes: [
+      ["Opt-in, cloud", "sent to Mistral (EU), skip personal data"],
+      ["Models misread", "the measured numbers stay the evidence"],
+    ],
+    source: "Hick 1952 · Fitts 1954 · Mistral API",
+    hint: "Hover to see what was found",
+  },
+];
+export const MT_HEIGHT_VH = Math.round((1 + PER * STATES.length + TAIL) * 100);
+
+// What the vision model found on the sample page (fractions of the image), as in the report.
+const FOUND = [
+  { kind: "Text", label: "Headline", box: [0.227, 0.255, 0.245, 0.112] },
+  { kind: "Text", label: "Body copy", box: [0.227, 0.45, 0.212, 0.138] },
+  { kind: "Action", label: "Primary CTA", box: [0.228, 0.612, 0.108, 0.05] },
+  { kind: "Action", label: "Secondary link", box: [0.34, 0.612, 0.072, 0.05] },
+  { kind: "Action", label: "Nav, 5 links", box: [0.455, 0.013, 0.171, 0.03] },
+  { kind: "Object", label: "3D sculpture", box: [0.513, 0.181, 0.279, 0.569] },
+  { kind: "Social", label: "Published paper", box: [0.51, 0.893, 0.131, 0.074] },
+  { kind: "Reward", label: "Award", box: [0.66, 0.893, 0.131, 0.074] },
+];
+const KIND_COL = {
+  Text: C.phosphor,
+  Action: C.lime,
+  Object: [140, 171, 135],
+  Social: [156, 191, 147],
+  Reward: [156, 191, 147],
+};
+const COUNTS = [
+  ["Text", "3 blocks"],
+  ["Actions", "8"],
+  ["Value cues", "1"],
+  ["Faces", "0"],
+];
+
+// Block classes, the way the layout check sorts them.
+const classify = (std) => (std < 0.018 ? "Empty" : std > 0.05 ? "Detail" : "Imagery");
+
+function heat(v) {
+  if (v < 0.15) return [C.ink1, 0.5];
+  if (v < 0.35) return [C.ink2, 0.8];
+  if (v < 0.55) return [C.ink3, 1];
+  if (v < 0.75) return [C.lime, 0.75];
+  if (v < 0.9) return [C.lime, 1];
+  return [C.phosphor, 1];
+}
+
+export default function MetricsTour() {
+  const sectionRef = useRef(null);
+  const canvasRef = useRef(null);
+  const [state, setState] = useState(0);
+  const [tip, setTip] = useState(null);
+  const [info, setInfo] = useState({ empty: null, fix: [], box: null });
+  const [geo, setGeo] = useState(null);
+  const forced = useRef({ s: null, wake: null });
+  const stateRef = useLatest(state);
+
+  const goTo = (j) => {
+    const section = sectionRef.current;
+    if (!section) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      forced.current.s = j;
+      setState(j);
+      forced.current.wake?.();
+      return;
+    }
+    const top = section.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: top + PER * (j + 0.3) * window.innerHeight, behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    const canvas = canvasRef.current;
+    let disposed = false,
+      raf = 0,
+      visible = false,
+      dpr = 1,
+      W = 0,
+      H = 0,
+      box = null,
+      ready = false;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ctx = canvas.getContext("2d");
+    const pointer = { x: -999, y: -999 };
+
+    // Per-state targets (in 0..1 of the visual box) and colours, filled once data arrives.
+    const tx = STATES.map(() => new Float32Array(N));
+    const ty = STATES.map(() => new Float32Array(N));
+    const col = STATES.map(() => new Array(N));
+    const alpha = STATES.map(() => new Float32Array(N));
+    const px = new Float32Array(N),
+      py = new Float32Array(N),
+      vx = new Float32Array(N),
+      vy = new Float32Array(N),
+      lag = new Float32Array(N);
+    let brainLabel = new Uint8Array(N);
+    let grid = null,
+      sal = null;
+    for (let i = 0; i < N; i++) lag[i] = ((i * 2654435761) % 1000) / 1000;
+
+    Promise.all([loadSurfaceData(), sampleGrid(COLS, ROWS), fetch("/demo/sample.json").then((r) => r.json())]).then(
+      ([surf, g, sample]) => {
+        if (disposed) return;
+        grid = g;
+        // Gaze map from the sample, resampled to the block grid.
+        const bin = atob(sample.map);
+        sal = new Float32Array(N);
+        for (let y = 0; y < ROWS; y++)
+          for (let x = 0; x < COLS; x++) {
+            const sx = Math.floor(((x + 0.5) / COLS) * sample.w),
+              sy = Math.floor(((y + 0.5) / ROWS) * sample.h);
+            sal[y * COLS + x] = bin.charCodeAt(sy * sample.w + sx) / 255;
+          }
+
+        // Brain: a lateral view of the left hemisphere, every k-th vertex, lit by the attention map.
+        const { nv, positions, values, labels, meta } = surf;
+        const ti = meta.terms.findIndex((t) => t.key === "attention");
+        const sorted = values
+          .slice(ti * 2 * nv, ti * 2 * nv + nv)
+          .filter((v) => v > 0)
+          .sort();
+        const top = Math.max(1, sorted[Math.floor(sorted.length * 0.99)] || 1);
+        let y0 = Infinity,
+          y1 = -Infinity,
+          z0 = Infinity,
+          z1 = -Infinity;
+        for (let v = 0; v < nv; v++) {
+          y0 = Math.min(y0, positions[v * 3 + 1]);
+          y1 = Math.max(y1, positions[v * 3 + 1]);
+          z0 = Math.min(z0, positions[v * 3 + 2]);
+          z1 = Math.max(z1, positions[v * 3 + 2]);
+        }
+        const span = Math.max(y1 - y0, (z1 - z0) * 2);
+        const stride = nv / N;
+        for (let i = 0; i < N; i++) {
+          const v = Math.min(nv - 1, Math.floor(i * stride));
+          // Front of the brain to the left; fit inside a 2:1 box.
+          tx[0][i] = 0.5 - (positions[v * 3 + 1] - (y0 + y1) / 2) / span;
+          ty[0][i] = 0.5 - ((positions[v * 3 + 2] - (z0 + z1) / 2) / span) * 2;
+          const lateral = Math.min(1, Math.max(0, -positions[v * 3] / 60)); // outer surface brighter
+          const a = Math.min(1, values[ti * 2 * nv + v] / top);
+          const [c, al] = a > 0.25 ? heat(0.55 + a * 0.45) : [lateral > 0.55 ? C.ink3 : C.ink2, 0.5 + lateral * 0.5];
+          col[0][i] = c;
+          alpha[0][i] = al;
+          brainLabel[i] = labels[v];
+        }
+
+        for (let i = 0; i < N; i++) {
+          const x = i % COLS,
+            y = Math.floor(i / COLS);
+          const gx = (x + 0.5) / COLS,
+            gy = (y + 0.5) / ROWS;
+          for (const s of [1, 2, 3]) {
+            tx[s][i] = gx;
+            ty[s][i] = gy;
+          }
+          const std = g.std[i],
+            lum = g.lum[i];
+          const cls = classify(std);
+          // Layout: empty blocks dim, detail bright, imagery mid.
+          if (cls === "Empty") [col[1][i], alpha[1][i]] = [C.ink1, 0.6];
+          else if (cls === "Detail") [col[1][i], alpha[1][i]] = [std > 0.12 ? C.phosphor : C.lime, 1];
+          else [col[1][i], alpha[1][i]] = [[140, 171, 135], 0.9];
+          // Gaze: the predicted map.
+          [col[2][i], alpha[2][i]] = heat(sal[i]);
+          // Deep: what was found, by kind; the rest of the page faint.
+          const f = FOUND.find(
+            (o) => gx >= o.box[0] && gx <= o.box[0] + o.box[2] && gy >= o.box[1] && gy <= o.box[1] + o.box[3]
+          );
+          if (f) [col[3][i], alpha[3][i]] = [KIND_COL[f.kind], 0.95];
+          else [col[3][i], alpha[3][i]] = [lum > 0.2 ? C.ink2 : C.ink1, 0.5];
+        }
+        const fix = sample.fixations.map((f) => [f.x, f.y]);
+        setInfo({ empty: sample.stats.whitespace, fix, cta: sample.ctaHit });
+        ready = true;
+        layout();
+        setGeo({ ...box });
+        for (let i = 0; i < N; i++) {
+          px[i] = box.x + tx[0][i] * box.w;
+          py[i] = box.y + ty[0][i] * box.h;
+        }
+        start();
+      }
+    );
+
+    const layout = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = canvas.clientWidth;
+      H = canvas.clientHeight;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      // A 2:1 box, as large as fits.
+      const bw = Math.min(W, H * 2),
+        bh = bw / 2;
+      box = { x: (W - bw) / 2, y: (H - bh) / 2, w: bw, h: bh };
+    };
+    layout();
+
+    const scrolled = () => -section.getBoundingClientRect().top / window.innerHeight;
+    let u = 0,
+      last = -1,
+      current = 0,
+      prev = 0,
+      since = 0;
+
+    const draw = (k) => {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const cell = box.w / COLS;
+      const grid_ = current !== 0;
+      const size = Math.max(2, Math.round((grid_ ? cell * 0.72 : 2.2) * dpr));
+      const lensR = cell * 9;
+      for (let i = 0; i < N; i++) {
+        // A particle takes its new colour once it has mostly arrived.
+        const done = k - lag[i] * 0.4 > 0.45;
+        const s = done ? current : prev;
+        let c = col[s][i],
+          a = alpha[s][i];
+        if (current === 2 && done) {
+          // Fovea: inside the lens, the page itself instead of the predicted map.
+          const dx = px[i] - pointer.x,
+            dy = py[i] - pointer.y;
+          if (dx * dx + dy * dy < lensR * lensR) {
+            const l = grid.lum[i];
+            c = l > 0.5 ? C.phosphor : l > 0.25 ? C.ink3 : C.ink1;
+            a = 1;
+          }
+        }
+        if (a < 0.03) continue;
+        ctx.fillStyle = rgb(c, a);
+        ctx.fillRect(Math.round(px[i] * dpr), Math.round(py[i] * dpr), size, size);
+      }
+    };
+
+    const frame = (now) => {
+      raf = 0;
+      if (disposed || !ready) return;
+      const target = Math.max(0, scrolled());
+      u += (target - u) * 0.14;
+      if (Math.abs(target - u) < 0.0005) u = target;
+      let s =
+        reduce || forced.current.s != null
+          ? (forced.current.s ?? 0)
+          : Math.min(STATES.length - 1, Math.max(0, Math.floor(u / PER)));
+      if (s !== current) {
+        prev = current;
+        current = s;
+        since = now;
+      }
+      if (s !== last) {
+        last = s;
+        setState(s);
+        setTip(null);
+      }
+      const k = reduce ? 1 : Math.min(1.5, (now - since) / 900);
+      let moving = false;
+      for (let i = 0; i < N; i++) {
+        const gx = box.x + tx[current][i] * box.w,
+          gy = box.y + ty[current][i] * box.h;
+        if (reduce) {
+          px[i] = gx;
+          py[i] = gy;
+          continue;
+        }
+        // Staggered departure, so the rebuild runs as a wave.
+        if (k < lag[i] * 0.4) continue;
+        let fx = (gx - px[i]) * 0.09,
+          fy = (gy - py[i]) * 0.09;
+        if (current === 0) {
+          const dx = px[i] - pointer.x,
+            dy = py[i] - pointer.y,
+            d2 = dx * dx + dy * dy;
+          if (d2 < 1600 && d2 > 0.01) {
+            const f = (1 - Math.sqrt(d2) / 40) * 1.6;
+            fx += (dx / Math.sqrt(d2)) * f;
+            fy += (dy / Math.sqrt(d2)) * f;
+          }
+        }
+        vx[i] = (vx[i] + fx) * 0.76;
+        vy[i] = (vy[i] + fy) * 0.76;
+        px[i] += vx[i];
+        py[i] += vy[i];
+        if (Math.abs(vx[i]) + Math.abs(vy[i]) > 0.03) moving = true;
+      }
+      draw(k);
+      meter(Math.min(1, u / (PER * STATES.length)));
+      const scrolling = Math.abs(target - u) > 0.0005;
+      if (visible && (moving || scrolling || k < 1.5 || pointer.x > -999)) raf = requestAnimationFrame(frame);
+    };
+    const start = () => {
+      if (!raf && ready) raf = requestAnimationFrame(frame);
+    };
+    forced.current.wake = start;
+
+    // Pixel meter, as in the brain section.
+    const cells = [...section.querySelectorAll(".pb-cell")];
+    const pct = section.querySelector(".pb-pct");
+    let lastLit = -1;
+    const meter = (p) => {
+      const lit = Math.round(p * cells.length);
+      if (lit !== lastLit) {
+        cells.forEach((c, i) => (c.className = i < lit - 3 ? "pb-cell on" : i < lit ? "pb-cell edge" : "pb-cell"));
+        lastLit = lit;
+      }
+      if (pct) pct.textContent = `${String(Math.round(p * 100)).padStart(2, "0")}%`;
+    };
+
+    // Hover: what is under the pointer, per state.
+    const onMove = (e) => {
+      const r = canvas.getBoundingClientRect();
+      pointer.x = e.clientX - r.left;
+      pointer.y = e.clientY - r.top;
+      start();
+      if (!ready) return;
+      const s = stateRef.current;
+      const fx = (pointer.x - box.x) / box.w,
+        fy = (pointer.y - box.y) / box.h;
+      if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return setTip(null);
+      let text = null;
+      if (s === 0) {
+        let best = -1,
+          bd = 144;
+        for (let i = 0; i < N; i++) {
+          const dx = px[i] - pointer.x,
+            dy = py[i] - pointer.y,
+            d = dx * dx + dy * dy;
+          if (d < bd) {
+            bd = d;
+            best = i;
+          }
+        }
+        const reg = best >= 0 ? REGIONS[brainLabel[best]] : null;
+        text = reg ? reg.name : null;
+      } else {
+        const x = Math.min(COLS - 1, Math.floor(fx * COLS)),
+          y = Math.min(ROWS - 1, Math.floor(fy * ROWS));
+        const i = y * COLS + x;
+        if (s === 1) text = `${classify(grid.std[i])} block`;
+        if (s === 2) text = `Predicted attention ${Math.round(sal[i] * 100)}%`;
+        if (s === 3) {
+          const f = FOUND.find(
+            (o) => fx >= o.box[0] && fx <= o.box[0] + o.box[2] && fy >= o.box[1] && fy <= o.box[1] + o.box[3]
+          );
+          text = f ? `${f.kind} · ${f.label}` : null;
+        }
+      }
+      setTip(text ? { x: pointer.x, y: pointer.y, text } : null);
+    };
+    const onLeave = () => {
+      pointer.x = pointer.y = -999;
+      setTip(null);
+      start();
+    };
+    canvas.addEventListener("pointermove", onMove);
+    canvas.addEventListener("pointerleave", onLeave);
+
+    const io = new IntersectionObserver(
+      ([e]) => {
+        visible = e.isIntersecting;
+        if (visible) start();
+      },
+      { rootMargin: "100px" }
+    );
+    io.observe(section);
+    const onScroll = () => start();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    let rt = 0;
+    const ro = new ResizeObserver(() => {
+      clearTimeout(rt);
+      rt = setTimeout(() => {
+        layout();
+        if (ready) setGeo({ ...box });
+        start();
+      }, 120);
+    });
+    ro.observe(canvas);
+
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(raf);
+      clearTimeout(rt);
+      io.disconnect();
+      ro.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      canvas.removeEventListener("pointermove", onMove);
+      canvas.removeEventListener("pointerleave", onLeave);
+    };
+  }, [stateRef]);
+
+  const st = STATES[state];
+  const caption =
+    st.key === "brain"
+      ? "Cortex vertices from ICBM152, lit by the attention map"
+      : st.key === "layout"
+        ? info.empty != null
+          ? `${info.empty}% white space on the sample page`
+          : ""
+        : st.key === "gaze"
+          ? `${info.fix.length} predicted fixations in 3 s${info.cta ? ` · CTA seen at ${(info.cta.start / 1000).toFixed(1)} s` : ""}`
+          : COUNTS.map(([a, b]) => `${a} ${b}`).join(" · ");
+
+  return (
+    <section
+      className="mt"
+      id="metrics"
+      ref={sectionRef}
+      aria-labelledby="mt-h"
+      style={{ "--mt-h": `${MT_HEIGHT_VH}vh` }}
+    >
+      <div className="mt-stage">
+        <div className="mt-left">
+          <div className="mt-head">
+            <p className="eyebrow">Metrics</p>
+            <h2 id="mt-h">What each result means</h2>
+          </div>
+          <div className="mt-tabs" role="tablist" aria-label="Results">
+            {STATES.map((s, j) => (
+              <button
+                key={s.key}
+                type="button"
+                role="tab"
+                aria-selected={j === state}
+                className={j === state ? "on" : ""}
+                onClick={() => goTo(j)}
+              >
+                <span className="mono">{String(j + 1).padStart(2, "0")}</span>
+                {s.tab}
+              </button>
+            ))}
+          </div>
+          <div className="mt-copy" key={st.key} role="tabpanel">
+            <h3>{st.title}</h3>
+            <p className="mt-lead">{st.lead}</p>
+            <ol className="mt-how">
+              {st.how.map((h, i) => (
+                <li key={h}>
+                  <span className="mono">{String(i + 1).padStart(2, "0")}</span>
+                  {h}
+                </li>
+              ))}
+            </ol>
+            <div className="mt-assume">
+              <h4>Assumes</h4>
+              <ul>
+                {st.assumes.map(([b, t]) => (
+                  <li key={b}>
+                    <strong>{b}</strong> <span>{t}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <p className="mt-source mono">{st.source}</p>
+          </div>
+        </div>
+
+        <div className="mt-visual">
+          <canvas ref={canvasRef} className="mt-canvas" aria-hidden="true" />
+          {st.key === "gaze" && geo && info.fix.length > 0 && (
+            <ol className="mt-fix" aria-hidden="true">
+              {info.fix.map(([x, y], i) => (
+                <li key={i} style={{ left: geo.x + x * geo.w, top: geo.y + y * geo.h, "--i": i }}>
+                  {i + 1}
+                </li>
+              ))}
+            </ol>
+          )}
+          {tip && (
+            <div className="mt-tip mono" style={{ left: tip.x, top: tip.y }}>
+              {tip.text}
+            </div>
+          )}
+          <p className="mt-cap mono" key={`${st.key}-cap`}>
+            <span>{caption}</span>
+            <em>{st.hint}</em>
+          </p>
+        </div>
+
+        <nav className="pb-progress mt-progress" aria-label="Results">
+          <div className="pb-meter" aria-hidden="true">
+            {Array.from({ length: 56 }, (_, i) => (
+              <i
+                key={i}
+                className="pb-cell"
+                style={{ "--d": `${(i * 37) % 9}`, "--r": "0", "--dx": "0px", "--dy": "0px" }}
+              />
+            ))}
+          </div>
+          <ol className="pb-marks">
+            {STATES.map((s, j) => (
+              <li key={s.key} style={{ top: `${((PER * j) / (PER * STATES.length)) * 100}%` }}>
+                <button type="button" className={j === state ? "on" : ""} onClick={() => goTo(j)} title={s.tab}>
+                  <span className="mono">{String(j + 1).padStart(2, "0")}</span>
+                  <em>{s.tab}</em>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <p className="pb-hint mono" aria-hidden="true">
+            <span className="pb-pct">00%</span>
+            <span>{state < STATES.length - 1 ? "Next result" : "Last result"}</span>
+          </p>
+        </nav>
+      </div>
+    </section>
+  );
+}

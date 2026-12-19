@@ -20,7 +20,9 @@ const ITEMS = [
   ["grid", "Repeatable", "Same image, same reading. Compare versions fairly."],
   ["lock", "Private by default", "Only the opt-in review leaves your device."],
 ];
-const N = 720;
+const N = 2000;
+// Shades of green for the resting field, from deep to bright; most particles take the darker ones.
+const SHADES = [C.ink2, C.ink2, C.ink3, C.ink3, C.ink3, [140, 171, 135], [156, 191, 147], C.lime];
 
 function rng(seed) {
   let s = seed >>> 0;
@@ -180,9 +182,14 @@ function Card({ kind, title, body, i }) {
       const pts = shapePoints(kind, box, Math.round(w), Math.round(h));
       const r = rng(17 + i * 31);
       ps = Array.from({ length: N }, (_, j) => {
-        const sx = 8 + r() * (w - 16),
-          sy = 8 + r() * (h - 16);
+        // Denser toward the bottom right: keep a candidate with a probability that rises along the diagonal.
+        let sx, sy;
+        do {
+          sx = 4 + r() * (w - 8);
+          sy = 4 + r() * (h - 8);
+        } while (r() > Math.pow((sx / w + sy / h) / 2, 1.6));
         const t = pts.length ? pts[(j * 7919) % pts.length] : [sx, sy];
+        const k = r();
         return {
           x: still ? t[0] : sx,
           y: still ? t[1] : sy,
@@ -193,7 +200,11 @@ function Card({ kind, title, body, i }) {
           gx: t[0],
           gy: t[1],
           ph: r() * 6.28,
-          k: r(),
+          k,
+          shade: SHADES[Math.floor(r() * SHADES.length)],
+          // Resting opacity fades to nothing toward the top left, where the text sits.
+          fade: Math.min(1, Math.max(0, ((sx / w + sy / h) / 2 - 0.3) / 0.55)),
+          on: k > 0.85 ? C.phosphor : k > 0.25 ? C.lime : [156, 191, 147],
         };
       });
       draw(still ? 1 : 0);
@@ -204,11 +215,11 @@ function Card({ kind, title, body, i }) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const size = Math.max(2, Math.round(2 * dpr));
-      const rest = rgb(C.ink3, 0.35 + 0.2 * (1 - m));
-      const faint = rgb(C.ink3, 0.12);
       for (const p of ps) {
         const behind = tr && p.x > tr.x0 && p.x < tr.x1 && p.y > tr.y0 && p.y < tr.y1;
-        ctx.fillStyle = m > 0.5 ? (p.k > 0.82 ? rgb(C.phosphor) : rgb(C.lime, 0.9)) : behind ? faint : rest;
+        const a = m > 0.5 ? 0.95 : (behind ? 0.08 : 0.85) * p.fade * (p.shade === C.lime ? 0.45 : 1);
+        if (a < 0.02) continue;
+        ctx.fillStyle = rgb(m > 0.5 ? p.on : p.shade, a);
         ctx.fillRect(Math.round(p.x * dpr), Math.round(p.y * dpr), size, size);
       }
     };
