@@ -27,7 +27,7 @@ The chain from screenshot to brain view has five steps:
 
 **Gaze map** (`lib/saliency.js`)
 
-The screenshot goes into [UNISAL](https://github.com/rdroste/unisal) (Droste et al., 2020), using the authors' public pretrained weights. The model was trained jointly on eye tracking over video (DHF1K, Hollywood-2, UCF Sports) and on SALICON for still images (Jiang et al., 2015). SALICON records mouse-contingent viewing, where the image is blurred outside the cursor, not eye movements, and mouse data are more spread out than eye data (Tavakoli et al., 2017). No UIs were in the training data. The authors' MIT1003 fine-tuning was only for their MIT300 benchmark submission and is not part of these weights. It runs in the browser through ONNX Runtime Web (WASM, single thread).
+The screenshot goes into [UNISAL](https://github.com/rdroste/unisal) (Droste et al., 2020). The exported model is the authors' `weights_ft_mit1003.pth` checkpoint, with no retraining. UNISAL was first trained jointly on eye tracking over video (DHF1K, Hollywood-2, UCF Sports) and on SALICON for still images (Jiang et al., 2015), which records mouse-contingent viewing rather than eye movements (mouse data are more spread out than eye data, Tavakoli et al., 2017). That checkpoint was then fine-tuned on MIT1003 (Judd et al., 2009): eye tracking from 15 people free-viewing 1,003 natural photos for 3 seconds each. The export runs with the model's SALICON image prior. No UIs were in any of the training data. It runs in the browser through ONNX Runtime Web (WASM, single thread).
 
 - Input is resized to 384 px wide (sides rounded to multiples of 32, height capped at 1024 px) and normalized with ImageNet statistics.
 - Resizing happens in halving steps. A single large canvas resize aliases thin text, and the model is sensitive to that: in testing it pulled predicted attention off headlines.
@@ -46,7 +46,7 @@ Saccade time is `30 + 110 × distance` ms (distance in image widths), close to t
 
 The strip under the playback shows what each moment is spent on: the type of what each fixation lands on, and when the eyes are jumping. It is derived from the fixations only. It is not a brain signal, because the brain maps come from fMRI, which cannot resolve events at this speed.
 
-**Grades:** the gaze map is Evidence, outside its conditions. Start point and saccade timing are Evidence. Inhibition of return is a Model choice: people do refixate in scene viewing (Smith & Henderson 2009), so predicted paths are tidier than real ones. The 3 second window is a Model choice.
+**Grades:** the gaze map is Evidence, outside its conditions. Start point and saccade timing are Evidence. Inhibition of return is a Model choice: people do refixate in scene viewing (Smith & Henderson 2009), so predicted paths are tidier than real ones. The 3 second window matches MIT1003's viewing time, so the gaze map describes the same span.
 
 **Assumes:** free viewing with no task; a still image, so animation is underrated; and a model trained on video and photos, which makes it a prior for UIs, not a recording.
 
@@ -160,6 +160,7 @@ Each step turns a Model choice into evidence.
 - Itti, L., Koch, C., & Niebur, E. (1998). A model of saliency-based visual attention for rapid scene analysis. *IEEE TPAMI*, 20(11), 1254-1259.
 - Jiang, M., Huang, S., Duan, J., & Zhao, Q. (2015). SALICON: Saliency in context. *CVPR*.
 - Jiang, Y., Leiva, L. A., Rezazadegan Tavakoli, H., Houssel, P. R. B., Kylmälä, J., & Oulasvirta, A. (2023). UEyes: Understanding visual saliency across user interface types. *CHI*.
+- Judd, T., Ehinger, K., Durand, F., & Torralba, A. (2009). Learning to predict where humans look. *ICCV*.
 - Knutson, B., Rick, S., Wimmer, G. E., Prelec, D., & Loewenstein, G. (2007). Neural predictors of purchases. *Neuron*, 53(1), 147-156.
 - Mack, M. L., & Oliva, A. (2004). Computational estimation of visual complexity. *Annual Object, Perception, Attention and Memory Conference*.
 - Poldrack, R. A. (2006). Can cognitive processes be inferred from neuroimaging data? *Trends in Cognitive Sciences*, 10(2), 59-63.

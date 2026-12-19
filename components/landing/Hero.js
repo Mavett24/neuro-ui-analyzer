@@ -43,7 +43,7 @@ export default function Hero() {
           <dl className="lp-facts">
             <div>
               <dt>Gaze model</dt>
-              <dd>Trained on human viewing</dd>
+              <dd>Trained on eye-tracking</dd>
             </div>
             <div>
               <dt>Brain maps</dt>

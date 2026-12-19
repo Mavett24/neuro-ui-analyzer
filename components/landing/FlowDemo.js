@@ -29,7 +29,7 @@ const STEPS = [
     time: "about 2s",
     where: "On your device",
     title: "Get the attention heatmap",
-    body: "Where people look in the first three seconds, from a model trained on human viewing data.",
+    body: "Where people look in the first three seconds, from a model trained on real eye-tracking.",
     out: ["Fixation heatmap", "Numbered scanpath", "When the CTA gets seen"],
   },
   {

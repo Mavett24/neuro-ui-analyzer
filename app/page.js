@@ -16,7 +16,7 @@ import PrivacyLinks from "../components/PrivacyLinks";
 export const metadata = {
   title: "Neuro UI Analyzer: predict how people see your interface",
   description:
-    "Predicted attention from a gaze model trained on human viewing data, an auditable layout check and brain maps from about 13,000 neuroimaging studies. Free to use.",
+    "Predicted attention from an eye-tracking-trained gaze model, an auditable layout check and brain maps from about 13,000 neuroimaging studies. Free to use.",
 };
 
 const VOID = "#000000";
@@ -24,7 +24,7 @@ const GROUND = "#131514";
 const LIGHT = "#def0dd";
 
 const PRINCIPLES = [
-  ["data", "Grounded in data", "Human viewing data and 13,000 neuroimaging studies."],
+  ["data", "Grounded in data", "Eye-tracking recordings and 13,000 neuroimaging studies."],
   ["estimate", "Labelled as an estimate", "The method sits under every number."],
   ["repeat", "Repeatable", "Same image, same reading. Compare versions fairly."],
   ["private", "Private by default", "Only the opt-in review leaves your device."],
@@ -146,10 +146,10 @@ export default function Landing() {
         n="01"
         id="m-attention"
         name="Predicted attention"
-        title="Attention, from human viewing data"
-        lead="A published gaze model, trained on where people looked in videos and photos, predicts the first three seconds."
+        title="Attention, from real eye‑tracking"
+        lead="A published gaze model, trained on where real people looked, predicts the first three seconds."
         how={[
-          "Gaze model trained on human viewing data",
+          "Gaze model trained on human fixations",
           "Fixation map computed in your browser",
           "Scanpath from winner-take-all and inhibition of return",
         ]}
@@ -157,9 +157,9 @@ export default function Landing() {
           ["Free viewing", "no specific task in mind"],
           ["First 3 seconds", "before reading and intent take over"],
           ["Still image", "motion pulls the eye, so animation is underrated"],
-          ["Trained on video and photos", "a strong prior for UIs, not a recording"],
+          ["Trained on photos", "a strong prior for UIs, not a recording"],
         ]}
-        source="UNISAL, Droste et al. 2020 · SALICON, Jiang et al. 2015 · Itti, Koch & Niebur 1998"
+        source="UNISAL, Droste et al. 2020 · MIT1003, Judd et al. 2009 · Itti, Koch & Niebur 1998"
       >
         <PixelGaze />
       </Metric>

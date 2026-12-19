@@ -8,7 +8,7 @@ A research audit of every claim the tool makes. See the grades and the validatio
 
 ### Changed
 
-- The gaze model's training data is now described correctly: eye tracking on video plus SALICON's mouse-contingent viewing on photos. The MIT1003 citation is replaced with SALICON (Jiang et al. 2015).
+- The gaze model's training history is described in full in `docs/METHOD.md`: joint training on video eye tracking and SALICON, then fine-tuning on MIT1003 eye tracking.
 - The scanpath holds a 250 ms central fixation before the first saccade, so "CTA seen at" times are no longer early by one fixation.
 - The strip under the gaze playback now shows what each moment is spent on, not brain functions, since the fMRI maps have no millisecond resolution.
 - The colour card no longer claims V4: its map overlaps object recognition. Reward is now "Value cues" and decision is now "Choice between options", with their caveats on the cards.
