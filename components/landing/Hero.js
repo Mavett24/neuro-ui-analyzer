@@ -30,10 +30,10 @@ export default function Hero() {
           </p>
           <h1>
             <span className="l1">
-              <span>Know what the brain</span>
+              <span>Know where the eyes</span>
             </span>
             <span className="l2">
-              <span>sees first</span>
+              <span>land first</span>
             </span>
           </h1>
           <p className="lp-lead" aria-label={LEAD}>

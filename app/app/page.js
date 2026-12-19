@@ -399,7 +399,7 @@ export default function Analyzer() {
                   <span className={result ? "" : "live"}>{result ? "complete" : "predicting gaze"}</span>
                   {result ? (
                     <>
-                      <span>{unisal ? "UNISAL gaze model" : "contrast fallback"}</span>
+                      <span>{unisal ? "UNISAL, calibrated on UI eye tracking" : "contrast fallback"}</span>
                       <span>{result.scanpath.fixations.length} predicted fixations in 3s</span>
                       <span>peak {result.metrics.attention.peakZone}</span>
                       <span>
@@ -418,7 +418,7 @@ export default function Analyzer() {
               {result && (
                 <p className="hint">
                   {unisal
-                    ? "Predicted by UNISAL, a model fine-tuned on human eye-tracking data (MIT1003: natural photos, 3 seconds of free viewing). No UIs were in its training data, and it cannot see motion, so animated elements are likely underrated."
+                    ? "Predicted by UNISAL, a gaze model trained on eye tracking over photos and video (MIT1003: 3 seconds of free viewing), then calibrated on UEyes, an eye-tracking dataset of 1,980 UI screenshots. Calibrated, it predicts where people look better than a centre-only guess on every UI type in the held-out test images (details in the method). It cannot see motion, so animated elements are likely underrated."
                     : "Contrast-based fallback, because the gaze model could not load. It is not trained on eye-tracking data."}
                   {
                     " The numbered path is a predicted order of fixations derived from that map (winner-take-all with inhibition of return, Itti, Koch & Niebur, 1998), not a recording."
