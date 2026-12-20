@@ -13,7 +13,7 @@ import {
   modelFromSession,
 } from "../lib/webcam/calibration";
 import { angleBetween, cmPerPx, pxPerDegree, viewingDistance } from "../lib/webcam/geometry";
-import { driftCheck, gateSummary, median, validationStats } from "../lib/webcam/validation";
+import { driftCheck, gateSummary, median, quickCheck, validationStats } from "../lib/webcam/validation";
 import { EYES, eyeFeatures, frameSample, framingJump, meanLuma, poseFromMatrix } from "../lib/webcam/features";
 import { allClear, qualityChecks } from "../lib/webcam/quality";
 import { FpsMeter, OneEuro } from "../lib/webcam/filters";
@@ -488,5 +488,50 @@ describe("reusing a saved calibration", () => {
     expect(b.x).toBeCloseTo(a.x, 9);
     expect(b.y).toBeCloseTo(a.y, 9);
     expect(modelFromSession({})).toBeNull();
+  });
+});
+
+describe("quick check before a design test", () => {
+  const geo = { cmPerPx: 0.0225, distanceCm: 55, widthPx: 1536, heightPx: 864 };
+  const targets = [
+    { x: 307, y: 259 },
+    { x: 1229, y: 259 },
+    { x: 768, y: 173 },
+    { x: 538, y: 648 },
+    { x: 998, y: 605 },
+  ];
+  const r = rng(3);
+  const around = (p, dx, dy, spread = 10) =>
+    Array.from({ length: 20 }, () => ({ x: p.x + dx + r() * spread, y: p.y + dy + r() * spread }));
+  it("corrects a shift of the whole picture, even a large one", () => {
+    const c = quickCheck(
+      targets.map((t) => ({ target: t, gaze: around(t, 160, -90) })),
+      geo
+    );
+    expect(c.action).toBe("correct");
+    expect(c.uncorrectedDeg).toBeGreaterThan(4);
+    expect(c.accuracyDeg).toBeLessThan(0.5);
+    expect(c.offset.x).toBeCloseTo(-160, -1);
+  });
+  it("asks for a recalibration when the errors don't share one direction", () => {
+    const scattered = [
+      [300, 0],
+      [-300, 0],
+      [0, 280],
+      [0, -280],
+      [250, 250],
+    ];
+    const c = quickCheck(
+      targets.map((t, i) => ({ target: t, gaze: around(t, ...scattered[i]) })),
+      geo
+    );
+    expect(c.action).toBe("recalibrate");
+  });
+  it("retries when fewer than 4 dots have samples", () => {
+    const c = quickCheck(
+      targets.map((t, i) => ({ target: t, gaze: i < 3 ? around(t, 0, 0) : [] })),
+      geo
+    );
+    expect(c.action).toBe("retry");
   });
 });

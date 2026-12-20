@@ -10,34 +10,28 @@ import { EYE_TEST, analyzeRecording, fitRect } from "../../lib/webcam/eyetest";
 import { cmPerPx } from "../../lib/webcam/geometry";
 import { listSessions, readSettings, saveSession } from "../../lib/webcam/store";
 import { Tracker } from "../../lib/webcam/tracker";
-import { driftCheck, median } from "../../lib/webcam/validation";
+import { VALIDATION_POINTS } from "../../lib/webcam/calibration";
+import { median, quickCheck } from "../../lib/webcam/validation";
 import { VERSION } from "../../lib/version";
 
-// "Test with your eyes" (Phase 3): consent, calibration (a recent one is reused if it still passes
-// a drift check), a drift dot, a centre cross for 1 s, then the design fullscreen for a few seconds.
+// "Test with your eyes" (Phase 3): consent, calibration (one from the last 30 minutes is reused if it
+// passes a quick 5-dot check), a centre cross for 1 s, then the design fullscreen for a few seconds.
+// Right after a calibration the check is skipped: its validation dots have just measured it.
 // The camera stops as soon as the design closes. Only gaze coordinates and scores are kept, on this
 // device, attached to the analysis. No frames are stored or sent.
 
 class Aborted extends Error {}
 const f = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : "–");
-const DRIFT_SETTLE_MS = 500;
-const DRIFT_MIN_MS = 1000;
-const DRIFT_MIN_FRAMES = 24;
-const DRIFT_MAX_MS = 2500;
+// Quick check: the 5 validation dots again, just looking. Each dot waits for the eyes to land, then
+// keeps samples until it has enough face frames.
+const CHECK_SETTLE_MS = 450;
+const CHECK_MIN_MS = 800;
+const CHECK_MIN_FRAMES = 14;
+const CHECK_MAX_MS = 2000;
+const FRESH_MS = 2 * 60 * 1000; // a calibration this recent skips the check
 // Clocks, read only from event handlers and the run loop, never while rendering.
 const clock = () => performance.now();
 const wallClock = () => Date.now();
-
-// Where the estimate landed relative to the dot. offset is dot minus estimate, in screen px.
-function direction(offset) {
-  const dx = -offset.x,
-    dy = -offset.y;
-  const h = dx < 0 ? "left of" : "right of",
-    v = dy < 0 ? "above" : "below";
-  if (Math.abs(dx) > 2 * Math.abs(dy)) return h;
-  if (Math.abs(dy) > 2 * Math.abs(dx)) return v;
-  return `${v} and ${h.replace(" of", "")} of`;
-}
 
 function sleep(ms, token) {
   return new Promise((resolve, reject) => {
@@ -213,35 +207,40 @@ export default function EyeTest({ record, preview, onDone, onClose }) {
           })
           .filter(Boolean);
 
-      // Drift dot in the centre.
-      const target = { x: W / 2, y: H / 2 };
-      setStage({ kind: "dot", ...target });
-      await sleep(DRIFT_SETTLE_MS, t);
-      const d0 = await collect(DRIFT_MIN_MS, t, { minFrames: DRIFT_MIN_FRAMES, maxMs: DRIFT_MAX_MS });
-      const drift = driftCheck(target, gazeOf(d0.buf), geo, { validationAccuracyDeg: session.validation.accuracyDeg });
-      // Every drift check is kept with the calibration, failed ones too, so a pattern can be seen.
-      const logged = { at: wallClock(), test: true, ...drift };
-      calib.current.session = { ...session, driftChecks: [...(session.driftChecks || []), logged] };
-      saveSession(calib.current.session).catch(() => {});
-      if (drift.action !== "correct") {
-        token.current = null;
-        setStage(null);
-        const misses = driftMisses + 1;
-        setDriftMisses(misses);
-        if (drift.action === "retry")
-          setMessage("The dot got too few samples (face lost or eyes closed). Try it again.");
-        else
+      // Quick check, unless the calibration was made moments ago.
+      const fresh = !calib.current.reused && wallClock() - session.createdAt < FRESH_MS;
+      let check = { action: "skipped", reason: "calibrated just before" };
+      if (!fresh) {
+        const dots = [];
+        for (let k = 0; k < VALIDATION_POINTS.length; k++) {
+          const target = { x: VALIDATION_POINTS[k].x * W, y: VALIDATION_POINTS[k].y * H };
+          setStage({ kind: "dot", key: `q${k}`, ...target });
+          await sleep(CHECK_SETTLE_MS, t);
+          const c = await collect(CHECK_MIN_MS, t, { minFrames: CHECK_MIN_FRAMES, maxMs: CHECK_MAX_MS });
+          dots.push({ target, gaze: gazeOf(c.buf) });
+        }
+        check = quickCheck(dots, geo, { maxDeg: EYE_TEST.maxAccuracyDeg });
+        // Every check is kept with the calibration, failed ones too, so a pattern can be seen.
+        const logged = { at: wallClock(), kind: "quick-check", ...check };
+        calib.current.session = { ...session, driftChecks: [...(session.driftChecks || []), logged] };
+        saveSession(calib.current.session).catch(() => {});
+        if (check.action !== "correct") {
+          token.current = null;
+          setStage(null);
+          const misses = driftMisses + 1;
+          setDriftMisses(misses);
           setMessage(
-            `Your gaze was estimated ${f(drift.offsetDeg)}° ${direction(drift.offset)} the dot, over the ${f(drift.limitDeg)}° limit. ` +
-              (misses >= 2
-                ? "That's twice in a row, so your position has probably changed since the calibration: recalibrate."
-                : "Sit exactly as you did for the calibration and try the dot again.")
+            check.action === "retry"
+              ? "The check got too few samples (face lost or eyes closed). Try it again."
+              : `Even after correcting for how you're sitting now, the estimate is ${f(check.accuracyDeg)}° off on average, over the ${f(check.limitDeg)}° a test needs. ` +
+                  (misses >= 2 ? "Recalibrate: it takes about a minute." : "Try the check again, or recalibrate.")
           );
-        setPhase("ready");
-        return;
+          setPhase("ready");
+          return;
+        }
+        setDriftMisses(0);
+        offset.current = { x: offset.current.x + check.offset.x, y: offset.current.y + check.offset.y };
       }
-      setDriftMisses(0);
-      offset.current = { x: offset.current.x + drift.offset.x, y: offset.current.y + drift.offset.y };
 
       // Fixation cross, then the design.
       setStage({ kind: "cross" });
@@ -294,7 +293,7 @@ export default function EyeTest({ record, preview, onDone, onClose }) {
           centerBaselineDeg: v.centerBaselineDeg,
           passes: calibrationPasses(session),
         },
-        drift: { offsetDeg: drift.offsetDeg, limitDeg: drift.limitDeg },
+        check,
         rect,
         quality: {
           medianFps,
@@ -335,8 +334,8 @@ export default function EyeTest({ record, preview, onDone, onClose }) {
             <li>Only gaze coordinates and scores are kept, in this browser, with this analysis.</li>
             <li>The camera turns off as soon as the design closes.</li>
             <li>
-              You&apos;ll calibrate (13 dots, unless you did in the last 10 minutes), look at a dot and a cross, then
-              see the design fullscreen. Look at it the way you naturally would.
+              You&apos;ll calibrate (13 dots, unless you did in the last 30 minutes), look at a cross, then see the
+              design fullscreen. Look at it the way you naturally would.
             </li>
           </ul>
           {!support.ok && (
@@ -373,8 +372,9 @@ export default function EyeTest({ record, preview, onDone, onClose }) {
           <p className="eyebrow">Recent calibration</p>
           <h2>Reuse your calibration?</h2>
           <p className="hint">
-            You calibrated {reuse.ageMin} min ago with {f(reuse.session.validation.accuracyDeg)}° accuracy. A drift
-            check before the design confirms it still fits. Sit the way you did then.
+            You calibrated {reuse.ageMin} min ago with {f(reuse.session.validation.accuracyDeg)}° accuracy. A 7-second
+            check (5 dots, just look) corrects for how you&apos;re sitting now and confirms it&apos;s still accurate
+            enough.
           </p>
           <div className="lab-actions">
             <button className="ghost" onClick={close}>
@@ -415,8 +415,11 @@ export default function EyeTest({ record, preview, onDone, onClose }) {
           <p className="eyebrow">Ready</p>
           <h2>Look at the design naturally</h2>
           <ol className="calib-list">
-            <li>Stay exactly as you sat for the calibration: don&apos;t lean in or move your head.</li>
-            <li>A dot appears in the centre: look at its middle until it goes.</li>
+            {calibInfo?.reused || driftMisses > 0 ? (
+              <li>5 dots appear one by one: look at the middle of each until it moves. No clicking.</li>
+            ) : (
+              <li>Keep sitting as you did for the calibration.</li>
+            )}
             <li>A cross appears for 1 second: keep looking at it.</li>
             <li>
               The design appears for {viewMs / 1000} seconds. Look wherever you like, the way you would on a real
@@ -437,7 +440,7 @@ export default function EyeTest({ record, preview, onDone, onClose }) {
             {driftMisses >= 2 ? (
               <>
                 <button className="ghost" onClick={run}>
-                  Try the dot again
+                  Try the check again
                 </button>
                 <button className="pill" onClick={() => setPhase("calibrate")}>
                   Recalibrate
@@ -449,7 +452,7 @@ export default function EyeTest({ record, preview, onDone, onClose }) {
                   Recalibrate
                 </button>
                 <button className="pill" onClick={run}>
-                  {driftMisses ? "Try the dot again" : "Start"}
+                  {driftMisses ? "Try the check again" : "Start"}
                 </button>
               </>
             )}
@@ -458,7 +461,7 @@ export default function EyeTest({ record, preview, onDone, onClose }) {
       )}
 
       {phase === "running" && stage?.kind === "dot" && (
-        <div className="calib-dot show" style={{ left: stage.x, top: stage.y }} />
+        <div key={stage.key} className="calib-dot show" style={{ left: stage.x, top: stage.y }} />
       )}
       {phase === "running" && stage?.kind === "cross" && <div className="eyetest-cross" aria-hidden="true" />}
       {phase === "running" && stage?.kind === "design" && (
