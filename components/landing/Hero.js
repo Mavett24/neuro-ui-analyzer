@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useReveal } from "./useSample";
 import { useMediaQuery } from "../../lib/hooks";
 import PixelBrain, { BRAIN_CYCLE } from "./PixelBrain";
@@ -22,6 +22,19 @@ export default function Hero() {
   // instrument: no tap-to-inspect tooltip, a livelier sway, finer cells, and a CSS mask that fades it
   // from solid at the top to nothing at the bottom, into the headline.
   const stacked = useMediaQuery("(max-width: 900px)");
+  // How far the hero has scrolled away, 0 to 1. The brain reads it every frame and coarsens.
+  const exit = useRef(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const update = () => {
+      const r = el.getBoundingClientRect();
+      exit.current = Math.max(0, Math.min(1, -r.top / (r.height * 0.7)));
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [ref]);
   const LEAD =
     "Predict where attention lands, check your layout against perception research, and see where neuroscience places the functions your design calls on. Every number says what it rests on.";
 
@@ -81,6 +94,7 @@ export default function Hero() {
             interactive={!stacked}
             fade={stacked ? NO_FADE : undefined}
             swayMs={stacked ? 3600 : 9000}
+            exitRef={exit}
           />
           {region && !stacked && (
             <div className="region-tip" style={{ left: region.x, top: region.y }} aria-live="polite">

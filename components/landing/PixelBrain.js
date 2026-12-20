@@ -15,6 +15,8 @@ import { REGIONS } from "../../lib/regions";
 // tap: with interactive, a touch also opens the lens for a few seconds. Off where the brain is only
 //   meant to be watched (the phone hero).
 // focus: a term key. While set, the cycle stops and the brain blends to that map.
+// exitRef: a ref holding 0 to 1. As it rises the cells grow and the brain fades: it loses
+//   resolution as it leaves, the way the periphery does.
 // fade: [top, bottom] edge fades as fractions of the height. 0 turns that edge's fade off, so a CSS
 //   mask can take over. swayMs: the sway period scale; lower is livelier.
 
@@ -159,6 +161,7 @@ export default function PixelBrain({
   zoom = 1,
   fade = FADE,
   swayMs = 9000,
+  exitRef = null,
 }) {
   const wrap = useRef(null);
   const canvasRef = useRef(null);
@@ -250,6 +253,7 @@ export default function PixelBrain({
     let pointer = null; // { x, y } in css px inside the wrap
     let pickPending = false;
     let grid = { gx: 1, gy: 1, c: cell, w: 1, h: 1, dpr: 1 };
+    let coarse = 1; // cell multiplier from exitRef
 
     const resize = () => {
       if (!wrap.current) return;
@@ -258,7 +262,7 @@ export default function PixelBrain({
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
-      const c = cell * dpr;
+      const c = Math.round(cell * coarse * dpr);
       const gx = Math.ceil((w * dpr) / c);
       const gy = Math.ceil((h * dpr) / c);
       grid = { gx, gy, c, w, h, dpr };
@@ -312,6 +316,13 @@ export default function PixelBrain({
     };
 
     const render = (now) => {
+      const exit = exitRef ? exitRef.current : 0;
+      const k = 1 + Math.round(exit * 8) * 0.25; // 1 to 3, in steps, so cells snap rather than swim
+      if (k !== coarse) {
+        coarse = k;
+        resize();
+      }
+      canvas.style.opacity = exit ? String(1 - exit * 0.85) : "";
       const dt = last ? Math.min(64, now - last) : 16;
       last = now;
       q.uTime.value = now / 1000;
@@ -494,7 +505,7 @@ export default function PixelBrain({
       target.dispose();
       renderer.dispose();
     };
-  }, [cell, list, interactive, tap, zoom, fadeTop, fadeBot, termCb, regionCb, focusRef, swayRef]);
+  }, [cell, list, interactive, tap, zoom, fadeTop, fadeBot, termCb, regionCb, focusRef, swayRef, exitRef]);
 
   return (
     <div

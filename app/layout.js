@@ -2,6 +2,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/space-grotesk";
 import "./globals.css";
 import Consent from "../components/Consent";
+import ScrollFX from "../components/ScrollFX";
 
 const description =
   "Predicted gaze, an auditable layout check and neuroimaging-based brain maps for any UI screenshot.";
@@ -39,6 +40,7 @@ export default function RootLayout({ children }) {
       <body>
         {children}
         <Consent />
+        <ScrollFX />
       </body>
     </html>
   );

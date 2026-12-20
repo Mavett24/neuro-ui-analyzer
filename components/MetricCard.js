@@ -11,7 +11,7 @@ export default function MetricCard({ className = "", style, summary, children })
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
-    <article className={`diag compact ${open ? "open" : ""} ${className}`} style={style}>
+    <article className={`diag compact ${open ? "open" : ""} ${className}`} style={style} data-fx="dither">
       <button
         type="button"
         className="diag-sum"

@@ -164,7 +164,7 @@ export default function BrainCards({ items, deep = false }) {
             {viz}
           </MetricCard>
         ) : (
-          <article key={w.key} className={`diag ${cls}`} style={style}>
+          <article key={w.key} className={`diag ${cls}`} style={style} data-fx="dither">
             <div className="diag-body">
               {summary}
               {text}

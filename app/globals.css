@@ -331,6 +331,7 @@ button.ghost:hover { color: var(--phosphor); border-color: var(--phosphor); back
 
 /* Attention: a window card like the upload and summary cards */
 .attn-card { background: var(--ground); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.attn-tools[hidden] { display: none !important; }
 .attn-tools { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--border-soft); }
 .attn-stage { padding: 32px; background-color: var(--void); background-image: radial-gradient(rgba(62, 74, 60, 0.55) 1px, transparent 1px); background-size: 16px 16px; }
 .attn .attn-stage .shot { margin: 0 auto; background: var(--void); border-color: var(--border); }
@@ -660,25 +661,26 @@ button.ghost.danger, button.ghost.danger:hover { color: var(--ground); backgroun
   .section { scroll-margin-top: 72px; }
   main:has(.section) { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
   .tabbar { display: grid; grid-template-columns: minmax(0, 1fr) 76px; grid-template-rows: 2px auto; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 0 8px env(safe-area-inset-bottom); background: rgba(10, 12, 11, 0.97); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-top: 1px solid var(--border-soft); }
-  .tab-rail { grid-column: 1; grid-row: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .tab-rail { grid-column: 1; grid-row: 1; display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 4px; }
   .tab-rail span { position: relative; height: 2px; background: var(--border-soft); overflow: hidden; }
   .tab-rail i { position: absolute; inset: 0; background: var(--sage-40); transform-origin: left; transition: transform 120ms linear, background-color var(--ease); }
   .tab-rail span.on i { background: var(--lime); }
-  .tabbar .steps { grid-column: 1; grid-row: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-  .tabbar .steps button { position: relative; width: 100%; min-height: 58px; padding: 10px 4px 9px; grid-template-columns: 1fr; justify-items: center; row-gap: 7px; font: 500 12px/1 var(--font-ui); letter-spacing: -0.01em; color: var(--deep-fern); border-radius: 0; -webkit-tap-highlight-color: transparent; }
+  .tabbar .steps { grid-column: 1; grid-row: 2; display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 4px; }
+  .tabbar .steps a { display: grid; text-decoration: none; }
+  .tabbar .steps :is(button, a) { position: relative; width: 100%; min-height: 58px; padding: 10px 4px 9px; grid-template-columns: 1fr; justify-items: center; row-gap: 7px; font: 500 12px/1 var(--font-ui); letter-spacing: -0.01em; color: var(--deep-fern); border-radius: 0; -webkit-tap-highlight-color: transparent; }
   .tabbar .steps .track { display: none; }
-  .tabbar .steps button .name { display: inline; }
-  .tabbar .steps button.on { color: var(--phosphor); background: transparent; }
-  .tabbar .steps button.on .tab-icon i.on { background: var(--lime); }
-  .tabbar .steps button.done { color: var(--fern); }
-  .tabbar .steps button.done .tab-icon i.on { background: var(--fern); }
-  .tabbar .steps button:active .tab-glyph { transform: scale(0.9); }
+  .tabbar .steps :is(button, a) .name { display: inline; }
+  .tabbar .steps :is(button, a).on { color: var(--phosphor); background: transparent; }
+  .tabbar .steps :is(button, a).on .tab-icon i.on { background: var(--lime); }
+  .tabbar .steps :is(button, a).done { color: var(--fern); }
+  .tabbar .steps :is(button, a).done .tab-icon i.on { background: var(--fern); }
+  .tabbar .steps :is(button, a):active .tab-glyph { transform: scale(0.9); }
   .tab-glyph { position: relative; display: inline-grid; transition: transform 160ms var(--ease-out-strong, ease-out); }
   .tab-dot { position: absolute; top: -3px; right: -7px; width: 5px; height: 5px; background: var(--lime); box-shadow: 0 0 0 2px rgba(10, 12, 11, 0.94); }
   .tab-dot.busy { animation: blink 0.9s steps(2) infinite; }
   /* Same box model as the tabs, so icon and label line up; the frame around the plus is drawn
      outside the icon's box and marks New as a button rather than a place. */
-  .tab-new { grid-column: 2; grid-row: 2; position: relative; display: grid; justify-items: center; align-content: start; row-gap: 7px; min-height: 58px; margin-left: 4px; padding: 10px 4px 9px; border: 0; border-radius: 0; background: transparent; color: var(--phosphor); font: 500 12px/1 var(--font-ui); letter-spacing: -0.01em; -webkit-tap-highlight-color: transparent; }
+  .tab-new { text-decoration: none; grid-column: 2; grid-row: 2; position: relative; display: grid; justify-items: center; align-content: start; row-gap: 7px; min-height: 58px; margin-left: 4px; padding: 10px 4px 9px; border: 0; border-radius: 0; background: transparent; color: var(--phosphor); font: 500 12px/1 var(--font-ui); letter-spacing: -0.01em; -webkit-tap-highlight-color: transparent; }
   .tab-new::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 9px; width: 1px; background: var(--border-soft); }
   .tab-new .tab-glyph::before { content: ""; position: absolute; inset: -6px; border: 1px solid var(--border); border-radius: 8px; transition: background-color var(--ease), border-color var(--ease); }
   .tab-new .tab-icon { position: relative; }
@@ -691,7 +693,7 @@ button.ghost.danger, button.ghost.danger:hover { color: var(--ground); backgroun
   /* The header button and the bar's New do the same thing; on phones the bar keeps it in reach. */
   header.compact > .ghost { display: none; }
 }
-@media (max-width: 700px) and (hover: none) { .tabbar .steps button:hover { background: transparent; color: inherit; } .tabbar .steps button.on:hover { color: var(--phosphor); } }
+@media (max-width: 700px) and (hover: none) { .tabbar .steps :is(button, a):hover { background: transparent; color: inherit; } .tabbar .steps :is(button, a).on:hover { color: var(--phosphor); } }
 @media (prefers-reduced-motion: reduce) { .tab-dot.busy { animation: none; } }
 
 /* Method notes fold away on phones (Hint in app/app/page.js). */
@@ -836,4 +838,66 @@ button.linklike:hover { background: none; color: var(--phosphor); }
   .deep-cta .pill { width: 100%; padding: 14px 16px; }
   .hint-more + .hint, .section > .hint { font-size: 13px; }
   main:has(.section) .foot { margin-top: 56px; }
+}
+
+/* Decoding headings (components/Decode.js). Undecoded letters are pixel blocks over transparent
+   glyphs, the cursor is two lime blocks. No transitions: it steps, like a terminal. */
+.fx-decode { --fx-block: rgba(62, 74, 60, 0.55); --fx-edge: var(--lime); }
+.band.light .fx-decode { --fx-block: rgba(24, 24, 24, 0.12); --fx-edge: #2f9e1a; }
+.fx-w { white-space: nowrap; }
+.fx-c.h, .fx-c.e { color: transparent; background: linear-gradient(var(--fx-block), var(--fx-block)) 50% 58% / calc(100% - 2px) 0.62em no-repeat; }
+.fx-c.e { background-image: linear-gradient(var(--fx-edge), var(--fx-edge)); background-size: calc(100% - 2px) 0.78em; }
+
+/* Attention on phones (CompactControls in components/GazePlayer.js). The picture, the transport
+   and the switches stay together in one screen: play, scrub and the clock in a strip right under
+   the design; heatmap, zoom and speed as one row of switches; then a stepper that walks the
+   fixations one at a time. The full list and timeline sit folded underneath. */
+.gz { background: var(--ground); border-top: 1px solid var(--border-soft); }
+.gz-player { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 16px 10px; }
+.gz-play { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--lime); border-color: var(--lime); color: var(--ground); -webkit-tap-highlight-color: transparent; transition: transform 160ms var(--ease-out-strong); }
+.gz-play:hover { background: var(--lime); }
+.gz-play:active { transform: scale(0.92); }
+.gz-play b { width: 14px; height: 14px; background: currentColor; }
+.gz-play b.start { clip-path: polygon(14% 0, 100% 50%, 14% 100%); }
+.gz-play b.pause { clip-path: polygon(0 0, 36% 0, 36% 100%, 0 100%, 0 0, 64% 0, 100% 0, 100% 100%, 64% 100%, 64% 0); }
+.gz-play b.replay { -webkit-mask: radial-gradient(circle, transparent 3.5px, #000 4px 7px, transparent 7.5px); mask: radial-gradient(circle, transparent 3.5px, #000 4px 7px, transparent 7.5px); }
+.gz-player .scrub { height: 32px; }
+.gz-player .clock { min-width: 48px; text-align: right; font-size: 13px; }
+.gz-switches { display: flex; gap: 8px; padding: 0 16px 14px; }
+.gz-sw { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 6px 12px; border-radius: 9999px; border-color: var(--border); background: transparent; color: var(--fern); font: 500 13px/1 var(--font-ui); letter-spacing: -0.01em; -webkit-tap-highlight-color: transparent; }
+.gz-sw:hover { background: transparent; }
+.gz-sw[aria-pressed="true"] { border-color: var(--phosphor); color: var(--phosphor); background: rgba(221, 255, 220, 0.06); }
+.gz-sw.speed { flex: 0 0 64px; font-family: var(--font-mono); letter-spacing: 0; color: var(--phosphor); }
+.gz-legend { width: 26px; height: 5px; border-radius: 3px; background: linear-gradient(90deg, rgba(0, 90, 255, 0.55), #00dc78, #ffe600, #ff1e00); opacity: 0.35; transition: opacity var(--ease); }
+.gz-sw[aria-pressed="true"] .gz-legend { opacity: 1; }
+.gz-step { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--border-soft); background: var(--void); }
+.gz-step > button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: transparent; color: var(--phosphor); -webkit-tap-highlight-color: transparent; }
+.gz-step > button:hover { background: transparent; }
+.gz-step > button:active:not(:disabled) { background: var(--carbon); }
+.gz-step > button:disabled { opacity: 0.3; cursor: default; }
+.gz-step > button b { width: 9px; height: 9px; border-left: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; }
+.gz-step > button b.prev { transform: translateX(2px) rotate(45deg); }
+.gz-step > button b.next { transform: translateX(-2px) rotate(-135deg); }
+.gz-now { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 44px; }
+.gz-now .n { font: 500 13px/1 var(--font-mono); letter-spacing: 0; color: var(--lime); }
+.gz-now .what { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; color: var(--sage-40); }
+.gz-now .what b { font-weight: 500; font-size: 14px; color: var(--phosphor); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gz-now .when { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font: 12px/1.2 var(--font-mono); letter-spacing: 0; color: var(--moss-70); }
+.gz-now .when em { font-style: normal; color: var(--sage-40); }
+.gz-now .idle { grid-column: 1 / -1; font-size: 13px; color: var(--sage-60); text-align: center; }
+.gz-more { margin: 0; padding: 0 16px; border-top: 1px solid var(--border-soft); }
+.gz-more .gaze-detail { margin: 0 -16px; border-top: 1px solid var(--border-soft); }
+.review-foot .flag { color: var(--phosphor); }
+@media (max-width: 700px) {
+  .attn-card .attn-stage { padding: 10px 0; }
+  .attn .attn-stage .shot img { max-height: none; }
+}
+/* Short phones (iPhone SE and similar): the decorative window bar gives its height to the controls,
+   so picture, transport, switches and stepper still fit in one screen. */
+@media (max-width: 700px) and (max-height: 720px) {
+  .attn-card .window-bar { display: none; }
+  .attn-card .attn-stage { padding: 6px 0; }
+  .gz-player { padding-top: 8px; padding-bottom: 8px; }
+  .gz-switches { padding-bottom: 10px; }
+  .gz-step { padding-top: 6px; padding-bottom: 6px; }
 }

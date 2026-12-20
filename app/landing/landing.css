@@ -776,3 +776,16 @@
   .lp-hero-visual figcaption { top: auto; bottom: 50px; left: 20px; right: 20px; flex-direction: row; justify-content: center; align-items: baseline; gap: 10px; text-align: center; }
   .lp-hero-visual .term strong { font-size: 14px; }
 }
+
+/* Section bar (components/landing/SectionBar.js): the analyzer's bottom bar, with page sections.
+   Hidden over the splash and hero, where the hero's buttons already lead somewhere. */
+#data { scroll-margin-top: 0; }
+@media (max-width: 700px) {
+  .lp-bar { transition: transform 420ms var(--ease-out), opacity 240ms ease-out; }
+  .lp-bar.away { transform: translateY(calc(100% + 1px)); opacity: 0; pointer-events: none; }
+  .lp-foot { padding-bottom: calc(40px + 72px + env(safe-area-inset-bottom)); }
+}
+/* Tablets: no room for centred links, but room for them after the brand. */
+@media (min-width: 701px) and (max-width: 1100px) {
+  .lp-nav-links { display: flex; position: static; transform: none; gap: 24px; margin: 0 auto 0 40px; }
+}

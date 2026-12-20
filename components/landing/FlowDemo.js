@@ -141,7 +141,7 @@ export default function FlowDemo() {
             ))}
           </ul>
         </div>
-        <div className="flow-window">
+        <div className="flow-window" data-fx="dither">
           <div className="window-bar">
             <i />
             <i />

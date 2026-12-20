@@ -289,7 +289,7 @@ export default function BrainViewer({ weights, initialView = "surface" }) {
   const [revealed, setRevealed] = useState(false);
   const active = weights.filter((w) => w.weight > 0).length;
   return (
-    <article className="brain-card">
+    <article className="brain-card" data-fx="dither">
       <div className="window-bar">
         <i />
         <i />
