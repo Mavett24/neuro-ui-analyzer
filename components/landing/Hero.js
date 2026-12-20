@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { useReveal } from "./useSample";
+import { useMediaQuery } from "../../lib/hooks";
 import PixelBrain, { BRAIN_CYCLE } from "./PixelBrain";
 import ShaderBg from "./ShaderBg";
 
+const NO_FADE = [0, 0];
 const level = (a) => (a > 0.55 ? "strong" : a > 0.15 ? "moderate" : "low");
 
 export default function Hero() {
@@ -16,6 +18,10 @@ export default function Hero() {
   );
   const t = BRAIN_CYCLE[i];
   const [ref, shown] = useReveal("0px 0px -20% 0px");
+  // Phones and narrow tablets stack the brain above the copy. There it is a moving picture, not an
+  // instrument: no tap-to-inspect tooltip, a livelier sway, finer cells, and a CSS mask that fades it
+  // from solid at the top to nothing at the bottom, into the headline.
+  const stacked = useMediaQuery("(max-width: 900px)");
   const LEAD =
     "Predict where attention lands, check your layout against perception research, and see where neuroscience places the functions your design calls on. Every number says what it rests on.";
 
@@ -68,8 +74,15 @@ export default function Hero() {
         </div>
 
         <figure className={`lp-hero-visual ${region ? "inspecting" : ""}`}>
-          <PixelBrain cell={7} onTerm={setTerm} onRegion={setRegion} interactive />
-          {region && (
+          <PixelBrain
+            cell={stacked ? 5 : 7}
+            onTerm={setTerm}
+            onRegion={setRegion}
+            interactive={!stacked}
+            fade={stacked ? NO_FADE : undefined}
+            swayMs={stacked ? 3600 : 9000}
+          />
+          {region && !stacked && (
             <div className="region-tip" style={{ left: region.x, top: region.y }} aria-live="polite">
               <span className="side">{region.side} hemisphere</span>
               <strong>{region.name}</strong>
@@ -83,7 +96,7 @@ export default function Hero() {
           <figcaption>
             <span className="mono">
               map {String(i + 1).padStart(2, "0")}/{String(BRAIN_CYCLE.length).padStart(2, "0")}
-              <em>
+              <em className="inspect-hint">
                 {region ? (
                   "held while you look"
                 ) : (
