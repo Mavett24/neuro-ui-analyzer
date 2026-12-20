@@ -1,6 +1,8 @@
-// The webcam lab runs MediaPipe, which posts usage metrics (not images) to Google by default and has
-// no switch to turn that off. connect-src 'self' makes the browser block any request that leaves
-// this site, so the lab really keeps everything on the device. Other directives are left open.
+// The webcam lab and the Analyzer's "Test with your eyes" run MediaPipe, which posts usage metrics
+// (not images) to Google by default and has no switch to turn that off. connect-src 'self' makes the
+// browser block any request that leaves this site, so the camera features really keep everything on
+// the device. The Analyzer only talks to its own API routes, so it loses nothing. Other directives
+// are left open.
 const labHeaders = [
   { key: "Content-Security-Policy", value: "connect-src 'self'" },
   { key: "Permissions-Policy", value: "camera=(self)" },
@@ -12,6 +14,8 @@ const nextConfig = {
     return [
       { source: "/lab", headers: labHeaders },
       { source: "/lab/:path*", headers: labHeaders },
+      { source: "/app", headers: labHeaders },
+      { source: "/app/:path*", headers: labHeaders },
     ];
   },
 };

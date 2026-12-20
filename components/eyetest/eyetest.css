@@ -1,0 +1,47 @@
+/* "Test with your eyes" (Phase 3): the fullscreen test and the results panel in the report. */
+.eyetest { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.92); backdrop-filter: blur(6px); display: flex; align-items: flex-start; justify-content: center; padding: 48px 24px; overflow: auto; color: var(--sage-60); }
+.eyetest.phase-running { background: #000; backdrop-filter: none; padding: 0; cursor: none; overflow: hidden; }
+.eyetest-cam { position: fixed; right: 16px; bottom: 16px; width: 160px; aspect-ratio: 16 / 9; object-fit: cover; transform: scaleX(-1); border-radius: 8px; border: 1px solid var(--border); background: var(--void); }
+.eyetest.phase-running .eyetest-cam, .eyetest.phase-calibrate .eyetest-cam { width: 2px; opacity: 0.01; border: 0; }
+.eyetest-note { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 70; margin: 0; max-width: 640px; }
+.eyetest-cross { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; }
+.eyetest-cross::before, .eyetest-cross::after { content: ""; position: absolute; background: var(--phosphor); }
+.eyetest-cross::before { left: 13px; top: 0; width: 2px; height: 28px; }
+.eyetest-cross::after { top: 13px; left: 0; height: 2px; width: 28px; }
+.eyetest-design { position: absolute; display: block; user-select: none; pointer-events: none; }
+.eyetest .calib-form select { font: 400 15px/1.4 var(--font-ui); color: var(--phosphor); background: var(--void); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; }
+.ok-text { color: var(--lime); }
+
+/* Results panel in the report */
+.et { margin-top: 32px; border: 1px solid var(--border); border-radius: 12px; background: var(--ground); padding: 28px; }
+.et-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.et-head h3 { margin: 4px 0 0; font: 400 24px/1.2 var(--font-display); color: var(--phosphor); letter-spacing: -0.02em; }
+.et-head p { margin: 8px 0 0; max-width: 620px; color: var(--moss-80); font-size: 15px; line-height: 1.55; }
+.et-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.et-actions select { font: 400 14px/1.4 var(--font-ui); color: var(--phosphor); background: var(--void); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; }
+.et-maps { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
+.et-map { margin: 0; }
+.et-map figcaption { margin-bottom: 8px; font: 500 12px/1.33 var(--font-ui); text-transform: uppercase; letter-spacing: 0.05em; color: var(--sage-40); }
+.et-shot { position: relative; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-soft); background: var(--void); }
+.et-shot img { display: block; width: 100%; height: auto; }
+.et-shot canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.8; }
+.et-shot .fx { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 1.5px solid var(--phosphor); background: rgba(0, 0, 0, 0.55); color: var(--phosphor); font: 500 10px/15px var(--font-mono); text-align: center; letter-spacing: 0; }
+.et-scores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin-top: 24px; background: var(--border-soft); border: 1px solid var(--border-soft); border-radius: 8px; overflow: hidden; }
+.et-scores div { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; background: var(--ground); }
+.et-scores .k { font-size: 12px; color: var(--moss-70); }
+.et-scores .v { font: 400 22px/1.2 var(--font-display); color: var(--phosphor); }
+.et-scores .v.win { color: var(--lime); }
+.et-verdict { margin: 14px 0 0; font-size: 15px; line-height: 1.55; color: var(--moss-80); }
+.et-table { width: 100%; margin-top: 20px; border-collapse: collapse; font-size: 14px; }
+.et-table th { text-align: left; font: 500 12px/1.33 var(--font-ui); text-transform: uppercase; letter-spacing: 0.05em; color: var(--sage-40); padding: 8px 10px; border-bottom: 1px solid var(--border-soft); }
+.et-table td { padding: 10px; border-bottom: 1px solid var(--border-soft); color: var(--moss-80); font-variant-numeric: tabular-nums; }
+.et-table td:first-child { color: var(--phosphor); }
+.et-flags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.et-replay { margin-top: 28px; }
+.et-replay h4 { margin: 0 0 12px; font: 400 18px/1.3 var(--font-display); color: var(--phosphor); }
+.et .hint { margin-top: 14px; }
+@media (max-width: 900px) {
+  .et { padding: 20px; }
+  .et-maps { grid-template-columns: 1fr; }
+  .et-scores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

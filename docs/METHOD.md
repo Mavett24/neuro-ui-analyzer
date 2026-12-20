@@ -149,7 +149,7 @@ Each step turns a Model choice into evidence.
 
 ## 7. Webcam eye tracking (lab, experimental)
 
-A hidden sandbox at `/lab` measures real gaze with the laptop webcam. It is not part of the report yet: the plan is to compare measured gaze with the predicted map only if this section's accuracy gate passes. Everything runs in the browser and no frame is kept.
+A hidden sandbox at `/lab` measures real gaze with the laptop webcam, and "Test with your eyes" on a report (section 8) uses the same tracker to compare measured gaze with the predicted map. The accuracy gate below passed on 20 December 2026: median 3.3° without glasses over 5 sessions on the Legion S7 (15.6"), against a 4.5° target. Everything runs in the browser and no frame is kept.
 
 **Face and iris tracking** (`lib/webcam/face.js`, `lib/webcam/features.js`)
 
@@ -177,9 +177,27 @@ Screen x and y are fitted by separate ridge regressions (Hoerl & Kennard, 1970) 
 
 **The gate.** 5 sessions without glasses and 5 with, on one laptop screen. Median accuracy without glasses of 4.5° or better: go. 4.5° to 6°: one improvement round. Worse: improvement round, then quadrant-level analysis only. The glasses difference is reported and does not block.
 
-**Network.** MediaPipe Tasks sends usage metrics (not images) to Google by default, with no option to turn it off. The `/lab` route sends `Content-Security-Policy: connect-src 'self'`, so the browser blocks every request that would leave the site, including that one.
+**Network.** MediaPipe Tasks sends usage metrics (not images) to Google by default, with no option to turn it off. The `/lab` and `/app` routes send `Content-Security-Policy: connect-src 'self'`, so the browser blocks every request that would leave the site, including that one. The analyzer only calls its own API routes, so it loses nothing.
 
 **Assumes:** a laptop screen with the camera centred above it, a still head during the dots, 50 to 70 cm viewing distance, and no camera effects (Windows Studio Effects automatic framing is flagged as a sudden change in face scale).
+
+## 8. Test with your eyes (experimental)
+
+A button under the attention map records a few seconds of real gaze on the design and puts it next to the prediction. `lib/webcam/eyetest.js` holds the analysis; it is pure and deterministic, tested in `test/eyetest.test.js`.
+
+**Flow.** Consent, then the camera and tracker load (not before). A calibration from the last 10 minutes on the same screen is offered for reuse if it passed its own check; otherwise the 13-dot calibration and 5-dot validation from section 7 run. **Each calibration must reach 4.5° and beat the centre-only baseline** before a test, because the gate sessions showed that single calibrations can fail (two of five were 7.6° and 9.6°, the second no better than the centre). A failing one can still be used, but the test is marked low accuracy. Then a drift dot at the centre (corrected or recalibrate, as in section 7), a fixation cross for 1 s, and the design fullscreen, fitted whole with no scrolling, for 5 s (3 or 10 selectable). The camera stops as soon as the design closes. **Model choice.**
+
+**Fixations.** Dispersion-threshold identification (I-DT; Salvucci & Goldberg, 2000): the longest runs of at least 100 ms whose x range plus y range stays under a threshold. The threshold is 3 times the session's precision, kept between 2° and 5° (lab trackers use about 1°; webcam samples are noisier). Gaps over 120 ms (blinks, face lost) end a fixation. The fixation already under way when the design appears is on the cross and is not counted, as the predicted scanpath leaves out its own starting fixation. Fixations outside the displayed image are dropped. Labelled approximate in the report. **Model choice** on standard grounds.
+
+**Measured map.** Fixations weighted by duration, blurred with a Gaussian of the larger of 1° or the session's validation accuracy, on the same grid as the predicted map. With several recordings, each counts equally. For display only, values under 10% of the peak are not drawn.
+
+**Scores.** CC (Pearson correlation between the predicted and measured maps) and NSS (the predicted map in standard units, averaged at the measured fixations), the usual saliency benchmark metrics (Bylinskii et al., 2019). Both are also computed for a centre-only baseline, a Gaussian at the image centre with a sigma of a quarter of each side. A prediction that cannot beat the centre adds nothing for that design. **Evidence** for the metrics; the baseline's width is a **model choice**.
+
+**Regions.** Each fixation is labelled with the region map and CTA box the report already uses (section 2), the same way as the predicted fixations. The report gives each region's share of looking time, time to first look and the order of first looks, measured and predicted. The predicted scanpath covers 3 s and the measurement the whole view, which the report states.
+
+**Storage and sharing.** Each test is saved on the analysis record in the browser's history: the gaze samples (screen px and time), fixations, calibration quality and scores, never images. A test can be exported as JSON and imported on the same design (matched by the image's hash), so several people's tests combine into one map: someone else opens the live site, uploads the same image, runs the test and sends the file.
+
+**Assumes:** everything in section 7, plus a design that is readable when fitted to the screen. A design shown narrower than 40% of the screen (a phone screen or a very tall page) is flagged as coarse.
 
 ## References
 
@@ -203,6 +221,7 @@ Screen x and y are fitted by separate ridge regressions (Hoerl & Kennard, 1970) 
 - Poldrack, R. A. (2006). Can cognitive processes be inferred from neuroimaging data? *Trends in Cognitive Sciences*, 10(2), 59-63.
 - Rayner, K. (2009). Eye movements and attention in reading, scene perception, and visual search. *Quarterly Journal of Experimental Psychology*, 62(8), 1457-1506.
 - Rosenholtz, R., Li, Y., & Nakano, L. (2007). Measuring visual clutter. *Journal of Vision*, 7(2), 17.
+- Salvucci, D. D., & Goldberg, J. H. (2000). Identifying fixations and saccades in eye-tracking protocols. *ETRA*.
 - Smith, T. J., & Henderson, J. M. (2009). Facilitation of return during scene viewing. *Visual Cognition*, 17(6-7), 1083-1108.
 - Tatler, B. W. (2007). The central fixation bias in scene viewing. *Journal of Vision*, 7(14), 4.
 - Tatler, B. W., & Vincent, B. T. (2009). The prominence of behavioural biases in eye guidance. *Visual Cognition*, 17(6-7), 1029-1054.

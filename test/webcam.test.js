@@ -10,6 +10,7 @@ import {
   fitGazeModel,
   lodoError,
   predictGaze,
+  modelFromSession,
 } from "../lib/webcam/calibration";
 import { angleBetween, cmPerPx, pxPerDegree, viewingDistance } from "../lib/webcam/geometry";
 import { driftCheck, gateSummary, median, validationStats } from "../lib/webcam/validation";
@@ -463,5 +464,29 @@ describe("camera errors", () => {
     expect(none.message).toContain("NotFoundError, Requested device not found");
     expect(cameraError({ name: "NotReadableError" }).code).toBe("in-use");
     expect(cameraError({ name: "NotAllowedError" }).code).toBe("denied");
+  });
+});
+
+describe("reusing a saved calibration", () => {
+  it("rebuilds a model that predicts exactly like the original", () => {
+    const dots = calibrationDots(rng(11));
+    const gm = fitGazeModel(dots);
+    const summary = (a) => ({
+      set: a.set,
+      lambda: a.lambda,
+      coef: a.model.coef,
+      intercept: a.model.intercept,
+      mean: a.model.mean,
+      sd: a.model.sd,
+    });
+    const rebuilt = modelFromSession(
+      JSON.parse(JSON.stringify({ calibration: { model: { x: summary(gm.x), y: summary(gm.y) } } }))
+    );
+    const s = dots[3].samples[0];
+    const a = predictGaze(gm, s),
+      b = predictGaze(rebuilt, s);
+    expect(b.x).toBeCloseTo(a.x, 9);
+    expect(b.y).toBeCloseTo(a.y, 9);
+    expect(modelFromSession({})).toBeNull();
   });
 });

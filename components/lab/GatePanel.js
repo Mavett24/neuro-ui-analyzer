@@ -11,6 +11,9 @@ const f = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : "–");
 const day = (t) =>
   new Date(t).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
+// Calibrations made for an eye test in the Analyzer are kept for reuse but are not gate sessions.
+const gateOnly = (list) => list.filter((s) => s.purpose !== "eye-test");
+
 function markdown(sessions, g) {
   const rows = sessions.map(
     (s) =>
@@ -34,13 +37,13 @@ export default function GatePanel({ refresh }) {
 
   useEffect(() => {
     let live = true;
-    listSessions().then((list) => live && setSessions(list));
+    listSessions().then((list) => live && setSessions(gateOnly(list)));
     return () => {
       live = false;
     };
   }, [refresh]);
 
-  const reload = () => listSessions().then(setSessions);
+  const reload = () => listSessions().then((list) => setSessions(gateOnly(list)));
   const g = gateSummary(sessions);
 
   async function remove(id) {

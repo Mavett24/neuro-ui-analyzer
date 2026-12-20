@@ -10,6 +10,7 @@ import BrainCards from "../../components/BrainCards";
 import ReviewCard from "../../components/ReviewCard";
 import WireframeSkeleton from "../../components/WireframeSkeleton";
 import GazePlayer from "../../components/GazePlayer";
+import EyeTestPanel from "../../components/eyetest/EyeTestPanel";
 import UploadHero from "../../components/UploadHero";
 import PixelField from "../../components/PixelField";
 import MetricCard, { useCompact } from "../../components/MetricCard";
@@ -510,6 +511,7 @@ export default function Analyzer() {
                     : " No filled button was detected with enough confidence, so none is outlined."}
                 </p>
               )}
+              {result && imageKey && <EyeTestPanel imageKey={imageKey} preview={preview} result={result} />}
             </section>
 
             <section className="section" id="layout">

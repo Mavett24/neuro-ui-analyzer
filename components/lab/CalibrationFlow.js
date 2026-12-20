@@ -15,6 +15,7 @@ import { allClear, qualityChecks } from "../../lib/webcam/quality";
 import { downloadJson, readSettings, saveSession, writeSettings } from "../../lib/webcam/store";
 import { driftCheck, median, validationStats } from "../../lib/webcam/validation";
 import { MEDIAPIPE_VERSION } from "../../lib/webcam/face";
+import { EYE_TEST } from "../../lib/webcam/eyetest";
 import { VERSION } from "../../lib/version";
 import Checks from "./Checks";
 
@@ -84,7 +85,64 @@ function MiniMap({ session }) {
   );
 }
 
-export default function CalibrationFlow({ tracker, info, browser, onClose, onSaved }) {
+// The calibration's own check before a design test: good enough, and better than guessing the centre.
+export function calibrationPasses(session) {
+  const v = session?.validation;
+  return Boolean(v && v.beatsBaseline && v.accuracyDeg <= EYE_TEST.maxAccuracyDeg);
+}
+
+function TestResults({ session, message, onRecalibrate, onContinue, onClose }) {
+  const v = session.validation;
+  const ok = calibrationPasses(session);
+  return (
+    <div className="calib-panel">
+      <p className="eyebrow">Calibration check</p>
+      <h2>
+        Accuracy {f(v.accuracyDeg)}°{" "}
+        <span className={ok ? "ok-text" : "warn-text"}>{ok ? "good enough" : "too low for a test"}</span>
+      </h2>
+      <p className="hint">
+        {ok
+          ? `Better than ${EYE_TEST.maxAccuracyDeg}° and ${f(v.centerBaselineDeg - v.accuracyDeg)}° better than always guessing the centre of the screen.`
+          : v.beatsBaseline
+            ? `A test needs ${EYE_TEST.maxAccuracyDeg}° or better. Recalibrate: sit still, look at the centre of each dot until it moves.`
+            : "This calibration is no better than guessing the centre of the screen. Recalibrate: sit still, look at the centre of each dot until it moves."}
+      </p>
+      {session.quality.framingJumps > 0 && (
+        <p className="hint warn-text">Sudden camera zooms were detected: turn camera effects off and recalibrate.</p>
+      )}
+      {message && <p className="error">{message}</p>}
+      <div className="lab-actions">
+        <button className="ghost" onClick={onClose}>
+          Cancel
+        </button>
+        {ok ? (
+          <>
+            <button className="ghost" onClick={onRecalibrate}>
+              Recalibrate
+            </button>
+            <button className="pill" onClick={onContinue}>
+              Continue to the design
+            </button>
+          </>
+        ) : (
+          <>
+            <button className="ghost" onClick={onContinue}>
+              Continue anyway (marked low accuracy)
+            </button>
+            <button className="pill" onClick={onRecalibrate}>
+              Recalibrate
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// mode "test": used by the Analyzer's eye test. The results screen becomes a pass/fail check against
+// EYE_TEST.maxAccuracyDeg, and Continue hands the session and model to onCalibrated.
+export default function CalibrationFlow({ tracker, info, browser, onClose, onSaved, mode = "lab", onCalibrated }) {
   const root = useRef(null);
   const freeDot = useRef(null);
   const collector = useRef(null);
@@ -290,6 +348,7 @@ export default function CalibrationFlow({ tracker, info, browser, onClose, onSav
       const sess = {
         id: crypto.randomUUID(),
         kind: "nua-gaze-session",
+        purpose: mode === "test" ? "eye-test" : "gate",
         createdAt: Date.now(),
         app: VERSION,
         browser,
@@ -488,7 +547,20 @@ export default function CalibrationFlow({ tracker, info, browser, onClose, onSav
         </>
       )}
 
-      {phase === "results" && session && (
+      {phase === "results" && session && mode === "test" && (
+        <TestResults
+          session={session}
+          message={message}
+          onRecalibrate={() => {
+            setSession(null);
+            setPhase("setup");
+          }}
+          onContinue={() => onCalibrated?.({ session, gazeModel: gazeModel.current })}
+          onClose={onClose}
+        />
+      )}
+
+      {phase === "results" && session && mode !== "test" && (
         <div className="calib-panel wide">
           <p className="eyebrow">Session saved in this browser</p>
           <h2>

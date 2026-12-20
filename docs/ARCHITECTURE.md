@@ -58,7 +58,8 @@ sequenceDiagram
 | `lib/history.js` | IndexedDB store for saved analyses | Browser |
 | `lib/hooks.js` | SSR-safe reads of browser state | Client |
 | `app/lab/page.js`, `components/lab/` | Webcam lab: live tracking, calibration, validation, gate | Client |
-| `lib/webcam/` | Webcam core: camera, MediaPipe face tracking, features, gaze model, validation. Written to move into its own package | Pure core, browser edges |
+| `lib/webcam/` | Webcam core: camera, MediaPipe face tracking, features, gaze model, validation, eye test analysis (`eyetest.js`). Written to move into its own package | Pure core, browser edges |
+| `components/eyetest/` | "Test with your eyes" in the report: the fullscreen test (loaded only when opened) and the results panel | Client |
 | `components/` | Brain viewer (Niivue slices, three.js surface), gaze player, cards | Client |
 
 The pure functions take plain arrays and return plain objects, so they're unit-tested in Node with synthetic screenshots (`test/`).

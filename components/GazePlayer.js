@@ -8,7 +8,7 @@ import { revealMask, traceAt, TRACE_ROWS, TYPE_LABEL } from "../lib/scanpath";
 // Playback of the predicted first 3 seconds: numbered fixations and the jumps between them
 // appear over the design, the gaze map builds up where the eyes have been, and a trace shows
 // which functions each moment is likely to recruit. Plays once when it scrolls into view.
-const WINDOW = 3000;
+const PREDICTED_MS = 3000;
 const BIN = 100;
 const RAMP = [
   [140, 0, 5],
@@ -25,7 +25,9 @@ const ramp = (t) => {
 };
 const secs = (ms) => (ms / 1000).toFixed(2) + "s";
 
-export default function GazePlayer({ preview, saliency, path, heat, cta }) {
+// `measured` replays a recorded test instead (Phase 3): same drawing, its own length and wording.
+export default function GazePlayer({ preview, saliency, path, heat, cta, windowMs = PREDICTED_MS, measured = false }) {
+  const WINDOW = windowMs;
   const end = WINDOW;
   // Only ever rendered in the browser (it needs an analysis), so reading the media query here is safe.
   // With reduced motion the playback starts at its final frame instead of playing.
@@ -106,7 +108,7 @@ export default function GazePlayer({ preview, saliency, path, heat, cta }) {
         return v / 4;
       })
     );
-  }, [path]);
+  }, [path, WINDOW]);
 
   const fx = path.fixations;
   const current = fx.find((f) => t >= f.start - f.saccade && t < f.end);
@@ -202,7 +204,13 @@ export default function GazePlayer({ preview, saliency, path, heat, cta }) {
                 <b>CTA match {cta.confidencePct}%</b>
               </span>
             )}
-            {!started && <span className="gaze-wait">Scroll here to play the first 3 seconds</span>}
+            {!started && (
+              <span className="gaze-wait">
+                {measured
+                  ? "Scroll here to replay your gaze"
+                  : `Scroll here to play the first ${WINDOW / 1000} seconds`}
+              </span>
+            )}
           </div>
         </div>
         {H < 830 && (
@@ -305,17 +313,16 @@ export default function GazePlayer({ preview, saliency, path, heat, cta }) {
             <div className="raster-axis">
               <span />
               <div>
-                <em>0s</em>
-                <em>1s</em>
-                <em>2s</em>
-                <em>3s</em>
+                {Array.from({ length: Math.floor(WINDOW / 1000) + 1 }, (_, k) => (
+                  <em key={k}>{k}s</em>
+                ))}
               </div>
             </div>
           </div>
           <p className="how">
-            Derived from the predicted fixations: what each one lands on, and when the eyes are jumping (visual intake
-            drops during a jump). This is not a brain signal. The brain maps come from fMRI, which cannot resolve events
-            this fast.
+            Derived from the {measured ? "measured" : "predicted"} fixations: what each one lands on, and when the eyes
+            are jumping (visual intake drops during a jump). This is not a brain signal. The brain maps come from fMRI,
+            which cannot resolve events this fast.
           </p>
         </section>
       </div>
