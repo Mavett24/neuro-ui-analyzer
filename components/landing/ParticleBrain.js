@@ -505,6 +505,7 @@ export default function ParticleBrain() {
   return (
     <section
       className={`pb ${phase}`}
+      id="data"
       ref={sectionRef}
       aria-labelledby="pb-h"
       style={{ "--pb-h": `${PB_HEIGHT_VH}vh` }}

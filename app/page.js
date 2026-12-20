@@ -11,6 +11,8 @@ import MetricsTour from "../components/landing/MetricsTour";
 import ParticleBrain from "../components/landing/ParticleBrain";
 import { VERSION } from "../lib/version";
 import PrivacyLinks from "../components/PrivacyLinks";
+import SectionBar from "../components/landing/SectionBar";
+import Decode from "../components/Decode";
 
 export const metadata = {
   title: "Neuro UI Analyzer: predict how people see your interface",
@@ -36,6 +38,7 @@ export default function Landing() {
         </Link>
         <div className="lp-nav-links">
           <a href="#how">How it works</a>
+          <a href="#data">The data</a>
           <a href="#method">Method</a>
           <a href="#metrics">Metrics</a>
         </div>
@@ -53,7 +56,7 @@ export default function Landing() {
         <div className="band-inner">
           <Reveal className="lp-head">
             <p className="eyebrow">How it works</p>
-            <h2>Screenshot in, findings out</h2>
+            <Decode as="h2">Screenshot in, findings out</Decode>
             <p className="sub">Four steps on your device in seconds. The fifth only runs when you ask.</p>
           </Reveal>
           <FlowDemo />
@@ -68,7 +71,7 @@ export default function Landing() {
           <Reveal className="method">
             <div className="method-head">
               <p className="eyebrow">Method</p>
-              <h2>A prediction, and clear about being one</h2>
+              <Decode as="h2">A prediction, and clear about being one</Decode>
               <p className="sub">
                 Built by a product designer trained in cognitive psychology. Every measure comes from published research
                 and shows its working.
@@ -83,10 +86,10 @@ export default function Landing() {
       <MetricsTour />
 
       <footer className="lp-foot" id="try">
-        <div className="lp-cta">
+        <div className="lp-cta" data-fx="dither">
           <div className="lp-cta-copy">
             <p className="eyebrow">Free to use</p>
-            <h2>See it on a real page</h2>
+            <Decode as="h2">See it on a real page</Decode>
             <p className="sub">
               Run the full report on a sample landing page in a few seconds, or drop in a screenshot of your own.
             </p>
@@ -123,6 +126,7 @@ export default function Landing() {
           2002). v{VERSION}
         </p>
       </footer>
+      <SectionBar />
     </div>
   );
 }
