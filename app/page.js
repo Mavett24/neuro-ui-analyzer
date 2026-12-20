@@ -12,7 +12,6 @@ import ParticleBrain from "../components/landing/ParticleBrain";
 import { VERSION } from "../lib/version";
 import PrivacyLinks from "../components/PrivacyLinks";
 import SectionBar from "../components/landing/SectionBar";
-import HeroStop from "../components/landing/HeroStop";
 import Decode from "../components/Decode";
 
 export const metadata = {
@@ -128,7 +127,6 @@ export default function Landing() {
         </p>
       </footer>
       <SectionBar />
-      <HeroStop />
     </div>
   );
 }
