@@ -28,6 +28,17 @@ const DRIFT_MAX_MS = 2500;
 const clock = () => performance.now();
 const wallClock = () => Date.now();
 
+// Where the estimate landed relative to the dot. offset is dot minus estimate, in screen px.
+function direction(offset) {
+  const dx = -offset.x,
+    dy = -offset.y;
+  const h = dx < 0 ? "left of" : "right of",
+    v = dy < 0 ? "above" : "below";
+  if (Math.abs(dx) > 2 * Math.abs(dy)) return h;
+  if (Math.abs(dy) > 2 * Math.abs(dx)) return v;
+  return `${v} and ${h.replace(" of", "")} of`;
+}
+
 function sleep(ms, token) {
   return new Promise((resolve, reject) => {
     const id = setTimeout(() => (token.aborted ? reject(new Aborted()) : resolve()), ms);
@@ -70,6 +81,7 @@ export default function EyeTest({ record, preview, onDone, onClose }) {
   const [stage, setStage] = useState(null); // what the fullscreen shows: dot, cross or design
   const [busy, setBusy] = useState(false);
   const [calibInfo, setCalibInfo] = useState(null);
+  const [driftMisses, setDriftMisses] = useState(0);
   const support = typeof navigator === "undefined" ? { ok: true } : browserSupport();
 
   const stopCamera = useCallback(() => {
@@ -128,6 +140,9 @@ export default function EyeTest({ record, preview, onDone, onClose }) {
   async function startCamera() {
     setMessage(null);
     setBusy(true);
+    // Fullscreen from here to the end of the test: no browser chrome to lean in to, and the
+    // calibration, drift dot and design all use the same screen area.
+    if (!document.fullscreenElement) await root.current.requestFullscreen().catch(() => {});
     const t = new Tracker();
     tracker.current = t;
     try {
@@ -152,6 +167,7 @@ export default function EyeTest({ record, preview, onDone, onClose }) {
 
   function applyCalibration(session, gazeModel, reused) {
     calib.current = { session, gazeModel, reused };
+    setDriftMisses(0);
     setCalibInfo({ accuracyDeg: session.validation.accuracyDeg, passes: calibrationPasses(session), reused });
     offset.current = { x: 0, y: 0 };
     setPhase("ready");
@@ -203,21 +219,28 @@ export default function EyeTest({ record, preview, onDone, onClose }) {
       await sleep(DRIFT_SETTLE_MS, t);
       const d0 = await collect(DRIFT_MIN_MS, t, { minFrames: DRIFT_MIN_FRAMES, maxMs: DRIFT_MAX_MS });
       const drift = driftCheck(target, gazeOf(d0.buf), geo, { validationAccuracyDeg: session.validation.accuracyDeg });
+      // Every drift check is kept with the calibration, failed ones too, so a pattern can be seen.
+      const logged = { at: wallClock(), test: true, ...drift };
+      calib.current.session = { ...session, driftChecks: [...(session.driftChecks || []), logged] };
+      saveSession(calib.current.session).catch(() => {});
       if (drift.action !== "correct") {
         token.current = null;
         setStage(null);
-        if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
-        if (drift.action === "retry") {
-          setMessage("The drift check got too few samples (face lost or eyes closed). Try again.");
-          setPhase("ready");
-        } else {
+        const misses = driftMisses + 1;
+        setDriftMisses(misses);
+        if (drift.action === "retry")
+          setMessage("The dot got too few samples (face lost or eyes closed). Try it again.");
+        else
           setMessage(
-            `The drift check was ${f(drift.offsetDeg)}° off, over the ${f(drift.limitDeg)}° limit, so this needs a new calibration.`
+            `Your gaze was estimated ${f(drift.offsetDeg)}° ${direction(drift.offset)} the dot, over the ${f(drift.limitDeg)}° limit. ` +
+              (misses >= 2
+                ? "That's twice in a row, so your position has probably changed since the calibration: recalibrate."
+                : "Sit exactly as you did for the calibration and try the dot again.")
           );
-          setPhase("calibrate");
-        }
+        setPhase("ready");
         return;
       }
+      setDriftMisses(0);
       offset.current = { x: offset.current.x + drift.offset.x, y: offset.current.y + drift.offset.y };
 
       // Fixation cross, then the design.
@@ -282,10 +305,6 @@ export default function EyeTest({ record, preview, onDone, onClose }) {
         samples,
         recording,
       };
-      // Keep the drift check with the calibration session too, as the lab does.
-      saveSession({ ...session, driftChecks: [...(session.driftChecks || []), { at: wallClock(), ...drift }] }).catch(
-        () => {}
-      );
       await onDone(test);
     } catch (e) {
       if (e instanceof Aborted) return;
@@ -396,7 +415,8 @@ export default function EyeTest({ record, preview, onDone, onClose }) {
           <p className="eyebrow">Ready</p>
           <h2>Look at the design naturally</h2>
           <ol className="calib-list">
-            <li>A dot appears in the centre: look at it until it goes.</li>
+            <li>Stay exactly as you sat for the calibration: don&apos;t lean in or move your head.</li>
+            <li>A dot appears in the centre: look at its middle until it goes.</li>
             <li>A cross appears for 1 second: keep looking at it.</li>
             <li>
               The design appears for {viewMs / 1000} seconds. Look wherever you like, the way you would on a real
@@ -414,12 +434,25 @@ export default function EyeTest({ record, preview, onDone, onClose }) {
             <button className="ghost" onClick={close}>
               Cancel
             </button>
-            <button className="ghost" onClick={() => setPhase("calibrate")}>
-              Recalibrate
-            </button>
-            <button className="pill" onClick={run}>
-              Start, fullscreen
-            </button>
+            {driftMisses >= 2 ? (
+              <>
+                <button className="ghost" onClick={run}>
+                  Try the dot again
+                </button>
+                <button className="pill" onClick={() => setPhase("calibrate")}>
+                  Recalibrate
+                </button>
+              </>
+            ) : (
+              <>
+                <button className="ghost" onClick={() => setPhase("calibrate")}>
+                  Recalibrate
+                </button>
+                <button className="pill" onClick={run}>
+                  {driftMisses ? "Try the dot again" : "Start"}
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}

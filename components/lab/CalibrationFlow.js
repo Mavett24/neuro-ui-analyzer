@@ -403,13 +403,15 @@ export default function CalibrationFlow({ tracker, info, browser, onClose, onSav
       setSession(sess);
       await saveSession(sess).catch(() => setMessage("Couldn't save the session in this browser. Export it instead."));
       onSaved?.();
-      if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+      // In a design test the whole flow stays fullscreen, so the head doesn't move between the
+      // calibration and the design.
+      if (mode !== "test" && document.fullscreenElement) await document.exitFullscreen().catch(() => {});
     } catch (e) {
       if (e instanceof Aborted) return;
       setDot(null);
       setMessage(e.message || String(e));
       setPhase("setup");
-      if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+      if (mode !== "test" && document.fullscreenElement) await document.exitFullscreen().catch(() => {});
     } finally {
       if (token.current === t) token.current = null;
     }
