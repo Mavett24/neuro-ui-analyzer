@@ -16,7 +16,7 @@ import { driftCheck, gateSummary, median, validationStats } from "../lib/webcam/
 import { EYES, eyeFeatures, frameSample, framingJump, meanLuma, poseFromMatrix } from "../lib/webcam/features";
 import { allClear, qualityChecks } from "../lib/webcam/quality";
 import { FpsMeter, OneEuro } from "../lib/webcam/filters";
-import { browserSupport } from "../lib/webcam/camera";
+import { browserSupport, cameraError } from "../lib/webcam/camera";
 
 // Deterministic noise (LCG), so every run sees the same data.
 function rng(seed = 1) {
@@ -453,5 +453,15 @@ describe("filters and browser support", () => {
     expect(browserSupport(chrome)).toEqual({ ok: true, name: "Chrome" });
     expect(browserSupport(chrome + " Edg/143.0").name).toBe("Edge");
     expect(browserSupport("Mozilla/5.0 (Windows NT 10.0; rv:146.0) Gecko/20100101 Firefox/146.0").ok).toBe(false);
+  });
+});
+
+describe("camera errors", () => {
+  it("names the cause and keeps the browser's own error", () => {
+    const none = cameraError({ name: "NotFoundError", message: "Requested device not found" });
+    expect(none.code).toBe("none");
+    expect(none.message).toContain("NotFoundError, Requested device not found");
+    expect(cameraError({ name: "NotReadableError" }).code).toBe("in-use");
+    expect(cameraError({ name: "NotAllowedError" }).code).toBe("denied");
   });
 });
