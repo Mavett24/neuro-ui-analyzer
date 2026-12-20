@@ -26,7 +26,8 @@ export function useSample() {
 }
 
 // Adds `in` once the element scrolls into view. Used for one-time section reveals.
-export function useReveal(margin = "0px 0px -12% 0px") {
+// replay: hide again when the block leaves the screen, so the entrance plays every time it returns.
+export function useReveal(margin = "0px 0px -12% 0px", replay = false) {
   const ref = useRef(null);
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -36,13 +37,13 @@ export function useReveal(margin = "0px 0px -12% 0px") {
       ([e]) => {
         if (e.isIntersecting) {
           setShown(true);
-          io.disconnect();
-        }
+          if (!replay) io.disconnect();
+        } else if (replay) setShown(false);
       },
       { rootMargin: margin }
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [margin]);
+  }, [margin, replay]);
   return [ref, shown];
 }

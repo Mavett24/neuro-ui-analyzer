@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
-import { easeOut, inView, track } from "../lib/scrollfx";
+import { easeOut, track } from "../lib/scrollfx";
 
 // Ordered-dither entrance for any element marked data-fx="dither": it materialises cell by cell in
 // the 4 x 4 Bayer order the rest of the app uses for its pixel graphics (the brain, the seams, the
 // summary card), at the speed of the scroll, and rises a few pixels into place. Seventeen mask
 // tiles, one per dither level, are drawn once. Elements that appear later (report cards after an
-// analysis) are picked up as they are added; ones already on screen are left alone.
+// analysis) are picked up as they are added. It follows the scroll both ways, so it replays.
 
 const CELL = 6;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -27,7 +27,7 @@ function makeTiles() {
 }
 
 function attach(el) {
-  if (el.__fxDone || inView(el)) return () => {};
+  if (el.__fxDone) return () => {};
   el.__fxDone = true;
   tiles ||= makeTiles();
   const s = el.style;

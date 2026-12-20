@@ -1,12 +1,13 @@
 "use client";
 
 import { Fragment, useEffect, useRef } from "react";
-import { inView, track } from "../lib/scrollfx";
+import { track } from "../lib/scrollfx";
 
 // A heading that decodes as it scrolls in: each letter starts as a dim pixel block, a lime cursor
 // of two blocks runs left to right at the speed of the scroll, and the letters resolve behind it.
 // Blocks sit on the real glyphs (the text is only made transparent), so nothing reflows. Screen
-// readers get the plain text. Headings already on screen when the page loads are left as they are.
+// readers get the plain text. It follows the scroll both ways: scrolling back up encodes the
+// heading again, so it decodes again on the way down.
 
 const EDGE = 2;
 
@@ -16,7 +17,7 @@ export default function Decode({ as: Tag = "h2", children, className = "", ...re
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || inView(el)) return;
+    if (!el) return;
     const chars = [...el.querySelectorAll(".fx-c")];
     const n = chars.length;
     let shown = -1;
