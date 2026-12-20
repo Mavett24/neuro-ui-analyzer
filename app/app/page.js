@@ -22,12 +22,14 @@ const SECTIONS = [
   ["layout", "Layout"],
   ["brain", "Brain"],
 ];
-// 5 by 5 pixel icons for the phone tab bar: an eye, a grid of blocks, a brain.
+const BRAIN = SECTIONS.findIndex(([id]) => id === "brain");
+// 5 by 5 pixel icons for the phone tab bar: an eye, a grid of blocks, a brain, and a plus for New.
 const TAB_ICONS = [
   [".....", ".###.", "#.#.#", ".###.", "....."],
   ["##.##", "##.##", ".....", "##.##", "##.##"],
   [".###.", "#.#.#", "##.##", "#.#.#", ".###."],
 ];
+const NEW_ICON = ["..#..", "..#..", "#####", "..#..", "..#.."];
 // Each analysis is saved to this browser's history (lib/history.js), keyed by a hash of the
 // file's bytes, so uploading the same file again gives the same reading.
 async function fileKey(file) {
@@ -110,6 +112,10 @@ export default function Analyzer() {
   const [imageKey, setImageKey] = useState(null);
   // Where the reader is: progress through each results section, for the nav.
   const [spy, setSpy] = useState({ active: 0, parts: [0, 0, 0] });
+  // The deep analysis takes ten seconds or more, and people scroll away while it runs. The Brain tab
+  // carries a dot while it runs and until the finished result has been looked at.
+  const [deepUnseen, setDeepUnseen] = useState(false);
+  const activeRef = useRef(0);
   const tracking = Boolean(preview && (result || analyzing));
   useEffect(() => {
     if (!tracking) return;
@@ -126,6 +132,8 @@ export default function Analyzer() {
         if (r.top <= anchor) active = i;
         return atEnd ? 1 : Math.round(Math.max(0, Math.min(1, (anchor - r.top) / r.height)) * 100) / 100;
       });
+      activeRef.current = active;
+      if (active === BRAIN) setDeepUnseen(false);
       setSpy((prev) =>
         prev.active === active && prev.parts.every((v, i) => v === parts[i]) ? prev : { active, parts }
       );
@@ -254,6 +262,7 @@ export default function Analyzer() {
       const done = { ...meta, review: text, seconds: ((performance.now() - started) / 1000).toFixed(1) };
       setReview(done);
       patchAnalysis(imageKey, { review: done });
+      if (activeRef.current !== BRAIN) setDeepUnseen(true);
     } catch (e) {
       setReview(null);
       setError(e.message);
@@ -310,8 +319,21 @@ export default function Analyzer() {
       </nav>
 
       {showResults && (
-        <nav className="tabbar" aria-label="Sections of this analysis">
-          <Steps spy={spy} goTo={goTo} icons />
+        <nav className="tabbar" aria-label="This analysis">
+          <div className="tab-rail" aria-hidden="true">
+            {spy.parts.map((p, i) => (
+              <span key={i} className={i === spy.active ? "on" : p >= 1 ? "done" : ""}>
+                <i style={{ transform: `scaleX(${p})` }} />
+              </span>
+            ))}
+          </div>
+          <Steps spy={spy} goTo={goTo} icons badge={{ [BRAIN]: busy ? "busy" : deepUnseen ? "new" : null }} />
+          <button type="button" className="tab-new" onClick={() => input.current.click()}>
+            <span className="tab-glyph">
+              <PixelIcon rows={NEW_ICON} />
+            </span>
+            <span className="name">New</span>
+          </button>
         </nav>
       )}
 
@@ -416,7 +438,7 @@ export default function Analyzer() {
                 </div>
               </article>
               {result && (
-                <p className="hint">
+                <Hint compact={compact} label="How the gaze is predicted">
                   {unisal
                     ? "Predicted by UNISAL, a gaze model trained on eye tracking over photos and video (MIT1003: 3 seconds of free viewing), then calibrated on UEyes, an eye-tracking dataset of 1,980 UI screenshots. Calibrated, it predicts where people look better than a centre-only guess on every UI type in the held-out test images (details in the method). It cannot see motion, so animated elements are likely underrated."
                     : "Contrast-based fallback, because the gaze model could not load. It is not trained on eye-tracking data."}
@@ -426,7 +448,7 @@ export default function Analyzer() {
                   {cta
                     ? " The outline marks the detected primary button, with its match score (a heuristic, not a probability)."
                     : " No filled button was detected with enough confidence, so none is outlined."}
-                </p>
+                </Hint>
               )}
             </section>
 
@@ -592,14 +614,14 @@ export default function Analyzer() {
                 </>
               )}
 
-              <p className="hint">
+              <Hint compact={compact} label="Where the maps come from">
                 The maps come from NeuroQuery (Dockès et al., 2020, eLife), built from about 13,000 published studies.
                 The 3D brain is the ICBM152 cortical surface (the right hemisphere shape is a mirror of the left, the
                 data on it is real right-hemisphere data). Deep structures such as the striatum only show in the MRI
                 slices. Each map is rescaled to the same peak, so a weight means the same brightness for every function.
                 Each card shows that function&apos;s own map from the side; its value is a rule of this tool, set from
                 what was measured in your design, not a measurement of a brain.
-              </p>
+              </Hint>
             </section>
           </>
         )}
@@ -617,7 +639,7 @@ export default function Analyzer() {
 
 // Section switcher. In the top bar on larger screens, and as a bottom tab bar on phones,
 // where the thumb can reach it.
-function Steps({ spy, goTo, icons = false }) {
+function Steps({ spy, goTo, icons = false, badge = {} }) {
   return (
     <ol className="steps" aria-label={icons ? undefined : "Sections of this analysis"}>
       {SECTIONS.map(([id, name], i) => (
@@ -629,9 +651,14 @@ function Steps({ spy, goTo, icons = false }) {
             onClick={() => goTo(id)}
           >
             {icons ? (
-              <span className="tab-icon" aria-hidden="true">
-                {TAB_ICONS[i].flatMap((row, y) =>
-                  row.split("").map((c, x) => <i key={`${x}${y}`} className={c === "#" ? "on" : ""} />)
+              <span className="tab-glyph">
+                <PixelIcon rows={TAB_ICONS[i]} />
+                {badge[i] && (
+                  <b className={`tab-dot ${badge[i]}`}>
+                    <span className="sr-only">
+                      {badge[i] === "busy" ? ", deep analysis running" : ", deep analysis ready"}
+                    </span>
+                  </b>
                 )}
               </span>
             ) : (
@@ -645,5 +672,25 @@ function Steps({ spy, goTo, icons = false }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+function PixelIcon({ rows }) {
+  return (
+    <span className="tab-icon" aria-hidden="true">
+      {rows.flatMap((row, y) => row.split("").map((c, x) => <i key={`${x}${y}`} className={c === "#" ? "on" : ""} />))}
+    </span>
+  );
+}
+
+// Method notes under a section. On larger screens they read as a footnote. On phones they would
+// be a wall of small text between two sections, so they fold behind a labelled toggle.
+function Hint({ compact, label, children }) {
+  if (!compact) return <p className="hint">{children}</p>;
+  return (
+    <details className="hint-more">
+      <summary>{label}</summary>
+      <p className="hint">{children}</p>
+    </details>
   );
 }
