@@ -35,21 +35,23 @@
 /* Hero: 50/50, copy left, the brain right */
 .lp-hero { position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--border-soft); }
 .shader-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; display: block; }
-.lp-hero-inner { max-width: var(--wrap); margin: 0 auto; padding: 88px 24px 104px; min-height: min(820px, calc(100svh - 64px)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
-.lp-badge { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 24px; font: 400 13px/1.33 var(--font-mono); letter-spacing: 0; color: var(--sage-60); }
+/* Vertical spacing follows the window height, so short wide windows (a 4K laptop at 250% scaling is
+   about 1536 x 730 CSS px) fit the whole hero under the nav. Tall windows keep the original values. */
+.lp-hero-inner { max-width: var(--wrap); margin: 0 auto; padding: clamp(28px, 7svh, 88px) 24px clamp(32px, 8svh, 104px); min-height: min(820px, calc(100svh - 64px)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+.lp-badge { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 clamp(14px, 2.6svh, 24px); font: 400 13px/1.33 var(--font-mono); letter-spacing: 0; color: var(--sage-60); }
 .lp-badge i { width: 6px; height: 6px; background: var(--lime); }
-.lp-hero h1 { font-size: clamp(42px, 4.2vw, 68px); font-weight: 300; line-height: 1.04; letter-spacing: -0.032em; }
+.lp-hero h1 { font-size: clamp(40px, min(4.2vw, 8.4svh), 68px); font-weight: 300; line-height: 1.04; letter-spacing: -0.032em; }
 .lp-hero h1 span { display: block; }
 .lp-hero h1 .l1 { white-space: nowrap; }
 .lp-hero h1 .l2 { color: var(--sage-60); }
-.lp-lead { margin: 28px 0 0; max-width: 520px; font-size: 18px; line-height: 1.55; letter-spacing: -0.015em; color: var(--moss-80); }
-.lp-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
-.lp-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 56px 0 0; max-width: 560px; }
+.lp-lead { margin: clamp(16px, 3.4svh, 28px) 0 0; max-width: 520px; font-size: 18px; line-height: 1.55; letter-spacing: -0.015em; color: var(--moss-80); }
+.lp-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(22px, 4.2svh, 36px); }
+.lp-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: clamp(26px, 6.4svh, 56px) 0 0; max-width: 560px; }
 .lp-facts div { padding-top: 14px; border-top: 1px solid var(--border-soft); }
 .lp-facts dt { font: 500 12px/1.33 var(--font-ui); text-transform: uppercase; letter-spacing: 0.05em; color: var(--sage-40); }
 .lp-facts dd { margin: 6px 0 0; font-size: 14px; line-height: 1.4; letter-spacing: -0.02em; color: var(--moss-80); }
 
-.lp-hero-visual { position: relative; margin: 0; height: clamp(420px, 44vw, 640px); }
+.lp-hero-visual { position: relative; margin: 0; height: clamp(340px, min(44vw, calc(100svh - 200px)), 640px); }
 .pixel-brain { position: absolute; inset: 0; opacity: 0; transition: opacity 700ms ease-out; }
 .pixel-brain.ready { opacity: 1; }
 .pixel-brain canvas { display: block; width: 100%; height: 100%; }
