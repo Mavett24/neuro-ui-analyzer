@@ -710,7 +710,9 @@ button.ghost.danger, button.ghost.danger:hover { color: var(--ground); backgroun
 .attn-view { position: relative; }
 .attn-zoom { display: none; }
 @media (max-width: 700px) {
-  .attn-card { margin: 0 -24px; border-radius: 0; border-left: 0; border-right: 0; }
+  /* Cards stay inside the page margin: full-bleed cards were clipped by rounded and curved screens. */
+  main { padding-left: 16px; padding-right: 16px; }
+  .attn-card { margin: 0; border-radius: 12px; }
   .attn-stage { padding: 12px 0; }
   .attn .attn-stage .shot { border-radius: 0; border-left: 0; border-right: 0; }
   .shot.gaze img { border-radius: 0; }
@@ -733,7 +735,7 @@ button.ghost.danger, button.ghost.danger:hover { color: var(--ground); backgroun
 
 /* Brain viewer on phones: controls in rows above the brain, legend and hint below it, docked tooltip. */
 @media (max-width: 700px) {
-  .brain-card { margin: 0 -24px; border-radius: 0; border-left: 0; border-right: 0; }
+  .brain-card { margin: 0; border-radius: 12px; }
   .brain-tools { padding: 14px 16px; gap: 10px; }
   .brain-tools .seg { width: 100%; }
   .brain-tools .seg button { flex: 1; justify-content: center; }
@@ -900,4 +902,8 @@ button.linklike:hover { background: none; color: var(--phosphor); }
   .gz-player { padding-top: 8px; padding-bottom: 8px; }
   .gz-switches { padding-bottom: 10px; }
   .gz-step { padding-top: 6px; padding-bottom: 6px; }
+}
+@media (max-width: 700px) {
+  /* The scale label wraps to two lines inside the narrower card; keep it clear of the gesture hint. */
+  .brain-canvas.surface .scale { bottom: 50px; }
 }
