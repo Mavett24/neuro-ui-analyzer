@@ -8,11 +8,15 @@ import { revealMask, traceAt, TRACE_ROWS, TYPE_LABEL } from "../lib/scanpath";
 // Playback of the predicted first 3 seconds: numbered fixations and the jumps between them
 // appear over the design, the gaze map builds up where the eyes have been, and a timeline shows
 // what kind of element each moment is spent on. Plays once when it scrolls into view.
+//
+// compact (phones): everything you control sits in one screen with the picture. One strip right
+// under the design (play, scrubber, clock), one row of switches (heatmap, zoom, speed), and a
+// stepper that walks through the fixations one by one. The full list and the timeline fold away.
 const WINDOW = 3000;
 const BIN = 100;
 const secs = (ms) => (ms / 1000).toFixed(2) + "s";
 
-export default function GazePlayer({ preview, saliency, path, heat, cta }) {
+export default function GazePlayer({ preview, saliency, path, heat, onHeat, cta, compact = false }) {
   const end = WINDOW;
   // Only ever rendered in the browser (it needs an analysis), so reading the media query here is safe.
   // With reduced motion the playback starts at its final frame instead of playing.
@@ -135,6 +139,96 @@ export default function GazePlayer({ preview, saliency, path, heat, cta }) {
     };
   }
 
+  const lanes = (
+    <div className="lanes" aria-hidden="true">
+      {fx.map((f) => (
+        <span
+          key={f.i}
+          className={`${f.type} ${current === f ? "now" : ""} ${t >= f.start ? "past" : ""}`}
+          style={{ left: `${(f.start / WINDOW) * 100}%`, width: `${(f.dur / WINDOW) * 100}%` }}
+        >
+          {f.dur > 230 ? f.i + 1 : ""}
+        </span>
+      ))}
+      <i className="head" style={{ left: `${(t / WINDOW) * 100}%` }} />
+    </div>
+  );
+  const scrubber = (
+    <div className="scrub">
+      {lanes}
+      <input
+        type="range"
+        min="0"
+        max={end}
+        step="10"
+        value={Math.round(t)}
+        onChange={(e) => seek(+e.target.value)}
+        aria-label="Playback position"
+      />
+    </div>
+  );
+  const detail = (
+    <div className="gaze-detail">
+      <section className="seq">
+        <h4>Fixation sequence</h4>
+        <ol>
+          {fx.map((f) => (
+            <li
+              key={f.i}
+              className={`${current === f && t < end ? "now" : ""} ${t < f.start && t < end ? "later" : ""}`}
+            >
+              <button type="button" onClick={() => seek(f.start)}>
+                <span className="n">{String(f.i + 1).padStart(2, "0")}</span>
+                <span className="what">
+                  <b>{TYPE_LABEL[f.type]}</b>
+                  {f.zone}
+                </span>
+                <span className="when">
+                  {secs(f.start)}
+                  <em>{f.dur}ms</em>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section className="trace">
+        <h4>What each moment is spent on</h4>
+        <div className="raster" style={{ "--bins": WINDOW / BIN }}>
+          {TRACE_ROWS.map(([key, label], r) => (
+            <div key={key} className="raster-row">
+              <span>{label}</span>
+              <div className="cells">
+                {trace[r].map((v, b) => (
+                  <i
+                    key={b}
+                    className={b === nowBin && t < end && started ? "cur" : ""}
+                    style={
+                      b * BIN < t && v > 0.05 ? { background: "var(--lime)", opacity: 0.25 + 0.75 * v } : undefined
+                    }
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+          <div className="raster-axis">
+            <span />
+            <div>
+              <em>0s</em>
+              <em>1s</em>
+              <em>2s</em>
+              <em>3s</em>
+            </div>
+          </div>
+        </div>
+        <p className="how">
+          Derived from the predicted fixations: what each one lands on, and when the eyes are jumping. It shows time,
+          not effort or brain activity.
+        </p>
+      </section>
+    </div>
+  );
+
   return (
     <>
       <div className="attn-view">
@@ -192,117 +286,144 @@ export default function GazePlayer({ preview, saliency, path, heat, cta }) {
             {!started && <span className="gaze-wait">Scroll here to play the first 3 seconds</span>}
           </div>
         </div>
-        {H < 830 && (
+        {H < 830 && !compact && (
           <button type="button" className="attn-zoom" onClick={() => setZoom((z) => !z)} aria-pressed={zoom}>
             {zoom ? "Fit to screen" : "Zoom in"}
           </button>
         )}
       </div>
 
-      <div className="player">
+      {compact ? (
+        <CompactControls
+          {...{ fx, t, end, playing, toggle, seek, current, speed, setSpeed, heat, onHeat, zoom, setZoom }}
+          canZoom={H < 830}
+          scrubber={scrubber}
+          detail={detail}
+        />
+      ) : (
+        <>
+          <div className="player">
+            <button
+              type="button"
+              className="play"
+              onClick={toggle}
+              aria-label={playing ? "Pause" : t >= end ? "Replay" : "Play"}
+            >
+              <b className={playing ? "pause" : t >= end ? "replay" : "start"} aria-hidden="true" />
+              {playing ? "Pause" : t >= end ? "Replay" : "Play"}
+            </button>
+            {scrubber}
+            <span className="clock">
+              {secs(t)} <em>/ {secs(WINDOW)}</em>
+            </span>
+            <div className="seg small" role="group" aria-label="Playback speed">
+              {[0.5, 1].map((s) => (
+                <button key={s} type="button" className={speed === s ? "on" : ""} onClick={() => setSpeed(s)}>
+                  {s}x
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {detail}
+        </>
+      )}
+    </>
+  );
+}
+
+function CompactControls({
+  fx,
+  t,
+  end,
+  playing,
+  toggle,
+  seek,
+  current,
+  speed,
+  setSpeed,
+  heat,
+  onHeat,
+  zoom,
+  setZoom,
+  canZoom,
+  scrubber,
+  detail,
+}) {
+  // The fixation the stepper points at: the one on screen, the last one once playback has ended,
+  // nothing before the first.
+  const at = t >= end ? fx.length - 1 : current ? current.i : -1;
+  const f = at >= 0 ? fx[at] : null;
+  const step = (d) => {
+    const k = Math.max(0, Math.min(fx.length - 1, (at < 0 ? -1 : at) + d));
+    seek(fx[k].start);
+  };
+  const state = playing ? "pause" : t >= end ? "replay" : "start";
+  return (
+    <div className="gz">
+      <div className="gz-player">
         <button
           type="button"
-          className="play"
+          className="gz-play"
           onClick={toggle}
           aria-label={playing ? "Pause" : t >= end ? "Replay" : "Play"}
         >
-          <b className={playing ? "pause" : t >= end ? "replay" : "start"} aria-hidden="true" />
-          {playing ? "Pause" : t >= end ? "Replay" : "Play"}
+          <b className={state} aria-hidden="true" />
         </button>
-        <div className="scrub">
-          <div className="lanes" aria-hidden="true">
-            {fx.map((f) => (
-              <span
-                key={f.i}
-                className={`${f.type} ${current === f ? "now" : ""} ${t >= f.start ? "past" : ""}`}
-                style={{ left: `${(f.start / WINDOW) * 100}%`, width: `${(f.dur / WINDOW) * 100}%` }}
-              >
-                {f.dur > 230 ? f.i + 1 : ""}
-              </span>
-            ))}
-            <i className="head" style={{ left: `${(t / WINDOW) * 100}%` }} />
-          </div>
-          <input
-            type="range"
-            min="0"
-            max={end}
-            step="10"
-            value={Math.round(t)}
-            onChange={(e) => seek(+e.target.value)}
-            aria-label="Playback position"
-          />
-        </div>
-        <span className="clock">
-          {secs(t)} <em>/ {secs(WINDOW)}</em>
-        </span>
-        <div className="seg small" role="group" aria-label="Playback speed">
-          {[0.5, 1].map((s) => (
-            <button key={s} type="button" className={speed === s ? "on" : ""} onClick={() => setSpeed(s)}>
-              {s}x
-            </button>
-          ))}
-        </div>
+        {scrubber}
+        <span className="clock">{secs(t)}</span>
       </div>
 
-      <div className="gaze-detail">
-        <section className="seq">
-          <h4>Fixation sequence</h4>
-          <ol>
-            {fx.map((f) => (
-              <li
-                key={f.i}
-                className={`${current === f && t < end ? "now" : ""} ${t < f.start && t < end ? "later" : ""}`}
-              >
-                <button type="button" onClick={() => seek(f.start)}>
-                  <span className="n">{String(f.i + 1).padStart(2, "0")}</span>
-                  <span className="what">
-                    <b>{TYPE_LABEL[f.type]}</b>
-                    {f.zone}
-                  </span>
-                  <span className="when">
-                    {secs(f.start)}
-                    <em>{f.dur}ms</em>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </section>
-        <section className="trace">
-          <h4>What each moment is spent on</h4>
-          <div className="raster" style={{ "--bins": WINDOW / BIN }}>
-            {TRACE_ROWS.map(([key, label], r) => (
-              <div key={key} className="raster-row">
-                <span>{label}</span>
-                <div className="cells">
-                  {trace[r].map((v, b) => (
-                    <i
-                      key={b}
-                      className={b === nowBin && t < end && started ? "cur" : ""}
-                      style={
-                        b * BIN < t && v > 0.05 ? { background: "var(--lime)", opacity: 0.25 + 0.75 * v } : undefined
-                      }
-                    />
-                  ))}
-                </div>
-              </div>
-            ))}
-            <div className="raster-axis">
-              <span />
-              <div>
-                <em>0s</em>
-                <em>1s</em>
-                <em>2s</em>
-                <em>3s</em>
-              </div>
-            </div>
-          </div>
-          <p className="how">
-            Derived from the predicted fixations: what each one lands on, and when the eyes are jumping. It shows time,
-            not effort or brain activity.
-          </p>
-        </section>
+      <div className="gz-switches" role="group" aria-label="View">
+        <button type="button" className="gz-sw" aria-pressed={heat} onClick={onHeat}>
+          Heatmap
+          <i className="gz-legend" aria-hidden="true" />
+        </button>
+        {canZoom && (
+          <button type="button" className="gz-sw" aria-pressed={zoom} onClick={() => setZoom((z) => !z)}>
+            Zoom 2x
+          </button>
+        )}
+        <button
+          type="button"
+          className="gz-sw speed"
+          onClick={() => setSpeed((s) => (s === 0.5 ? 1 : 0.5))}
+          aria-label={`Playback speed ${speed}x, tap to change`}
+        >
+          {speed}x
+        </button>
       </div>
-    </>
+
+      <div className="gz-step">
+        <button type="button" onClick={() => step(-1)} disabled={at <= 0} aria-label="Previous fixation">
+          <b className="prev" aria-hidden="true" />
+        </button>
+        <div className="gz-now" aria-live="polite">
+          {f ? (
+            <>
+              <span className={`n ${f.type === "cta" ? "cta" : ""}`}>{String(f.i + 1).padStart(2, "0")}</span>
+              <span className="what">
+                <b>{TYPE_LABEL[f.type]}</b>
+                {f.zone}
+              </span>
+              <span className="when">
+                {secs(f.start)}
+                <em>{f.dur}ms</em>
+              </span>
+            </>
+          ) : (
+            <span className="idle">{fx.length} fixations in 3s. Play, or step through them.</span>
+          )}
+        </div>
+        <button type="button" onClick={() => step(1)} disabled={at >= fx.length - 1} aria-label="Next fixation">
+          <b className="next" aria-hidden="true" />
+        </button>
+      </div>
+
+      <details className="hint-more gz-more">
+        <summary>All fixations and the timeline</summary>
+        {detail}
+      </details>
+    </div>
   );
 }

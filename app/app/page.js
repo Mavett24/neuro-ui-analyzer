@@ -16,20 +16,19 @@ import MetricCard, { useCompact } from "../../components/MetricCard";
 import { getAnalysis, listAnalyses, patchAnalysis, saveAnalysis } from "../../lib/history";
 import { AttentionViz, BalanceViz, ClutterViz, ColourViz, ContrastViz, WhitespaceViz } from "../../components/DiagViz";
 import PrivacyLinks from "../../components/PrivacyLinks";
+import PixelIcon, { ICONS } from "../../components/PixelIcon";
+import Decode from "../../components/Decode";
 
+// Brain first: it is the part people remember, so it leads the report, then what the eyes do,
+// then the layout numbers.
 const SECTIONS = [
+  ["brain", "Brain"],
   ["attention", "Attention"],
   ["layout", "Layout"],
-  ["brain", "Brain"],
 ];
 const BRAIN = SECTIONS.findIndex(([id]) => id === "brain");
-// 5 by 5 pixel icons for the phone tab bar: an eye, a grid of blocks, a brain, and a plus for New.
-const TAB_ICONS = [
-  [".....", ".###.", "#.#.#", ".###.", "....."],
-  ["##.##", "##.##", ".....", "##.##", "##.##"],
-  [".###.", "#.#.#", "##.##", "#.#.#", ".###."],
-];
-const NEW_ICON = ["..#..", "..#..", "#####", "..#..", "..#.."];
+// 5 by 5 pixel icons for the phone tab bar, in SECTIONS order, and a plus for New.
+const TAB_ICONS = [ICONS.brain, ICONS.eye, ICONS.grid];
 // Each analysis is saved to this browser's history (lib/history.js), keyed by a hash of the
 // file's bytes, so uploading the same file again gives the same reading.
 async function fileKey(file) {
@@ -330,7 +329,7 @@ export default function Analyzer() {
           <Steps spy={spy} goTo={goTo} icons badge={{ [BRAIN]: busy ? "busy" : deepUnseen ? "new" : null }} />
           <button type="button" className="tab-new" onClick={() => input.current.click()}>
             <span className="tab-glyph">
-              <PixelIcon rows={NEW_ICON} />
+              <PixelIcon rows={ICONS.plus} />
             </span>
             <span className="name">New</span>
           </button>
@@ -363,18 +362,105 @@ export default function Analyzer() {
 
         {showResults && (
           <>
+            <section className="section" id="brain">
+              <p className="eyebrow">01 Brain</p>
+              <Decode as="h2">Where research places these functions</Decode>
+              <p className="sub">
+                Literature context, not a scan and not a prediction of anyone&apos;s brain: maps from about 13,000
+                neuroimaging studies, weighted by what your design contains. The map changes little between designs; the
+                cards below carry the differences.
+              </p>
+              {!result ? (
+                <div className="brain-grid" aria-hidden="true">
+                  {[0, 1].map((i) => (
+                    <div key={i} className="diag skeleton">
+                      <i className="sk w40" />
+                      <i className="sk w25 tall" />
+                      <i className="sk w90" />
+                      <i className="sk w60" />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <>
+                  <BrainViewer weights={weights} />
+
+                  <div className="brain-sub">
+                    <h3>Measured from pixels</h3>
+                    <span className="chip">{baseWeights.length} functions</span>
+                  </div>
+                  <BrainCards items={baseWeights} />
+
+                  {!deepStarted ? (
+                    <div className="deep-cta" data-fx="dither">
+                      <div>
+                        <h3>Deep research analysis</h3>
+                        <p>
+                          Reads what is in the design to add five content-based functions to the brain above (reading,
+                          faces, objects, scenes, value cues), then writes a summary with suggested changes.
+                        </p>
+                        <p className="hint">
+                          Sends a downscaled copy of the image to Mistral AI (an EU company, not used for training).
+                          Avoid screenshots with personal data.
+                        </p>
+                      </div>
+                      <button className="pill" onClick={() => getReview()}>
+                        Generate deep research analysis
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="brain-sub">
+                        <h3>Deep research analysis</h3>
+                        <div className="attn-meta">
+                          {features && <span className="chip">{deepWeights.length} functions added</span>}
+                          <button className="ghost" onClick={() => getReview(true)} disabled={busy}>
+                            {busy ? "Analyzing..." : "Regenerate"}
+                          </button>
+                        </div>
+                      </div>
+                      {features ? (
+                        <BrainCards items={deepWeights} deep />
+                      ) : featuresFailed ? (
+                        <p className="error wide">
+                          Content detection did not return, so the five content-based functions are missing. Regenerate
+                          to try again.
+                        </p>
+                      ) : (
+                        <div className="loading" aria-live="polite">
+                          <PixelField mode="busy" cell={6} />
+                          <p className="hint">Detecting text, faces, imagery and actions... {elapsed}s</p>
+                        </div>
+                      )}
+                      {error && <p className="error wide">{error}</p>}
+                      {(review || busy) && <ReviewCard review={review} busy={busy} elapsed={elapsed} />}
+                    </>
+                  )}
+                </>
+              )}
+
+              <Hint compact={compact} label="Where the maps come from">
+                The maps come from NeuroQuery (Dockès et al., 2020, eLife), built from about 13,000 published studies.
+                The 3D brain is the ICBM152 cortical surface (the right hemisphere shape is a mirror of the left, the
+                data on it is real right-hemisphere data). Deep structures such as the striatum only show in the MRI
+                slices. Each map is rescaled to the same peak, so a weight means the same brightness for every function.
+                Each card shows that function&apos;s own map from the side; its value is a rule of this tool, set from
+                what was measured in your design, not a measurement of a brain.
+              </Hint>
+            </section>
+
             <section className="section attn" id="attention">
-              <p className="eyebrow">01 Attention</p>
-              <h2>Where the eyes go first</h2>
+              <p className="eyebrow">02 Attention</p>
+              <Decode as="h2">Where the eyes go first</Decode>
               <p className="sub">Predicted gaze for the first seconds of free viewing.</p>
-              <article className="attn-card" aria-busy={!result}>
+              <article className="attn-card" aria-busy={!result} data-fx="dither">
                 <div className="window-bar">
                   <i />
                   <i />
                   <i />
                   <span>attention.map</span>
                 </div>
-                <div className="attn-tools">
+                <div className="attn-tools" hidden={compact && Boolean(result)}>
                   <div className="attn-meta">
                     <span className="heat-legend">
                       Low <i /> High
@@ -407,7 +493,9 @@ export default function Analyzer() {
                     saliency={result.saliency}
                     path={result.scanpath}
                     heat={heat}
+                    onHeat={() => setHeat(!heat)}
                     cta={cta}
+                    compact={compact}
                   />
                 ) : (
                   <div className="attn-stage">
@@ -423,6 +511,15 @@ export default function Analyzer() {
                     <>
                       <span>{unisal ? "UNISAL, calibrated on UI eye tracking" : "contrast fallback"}</span>
                       <span>{result.scanpath.fixations.length} predicted fixations in 3s</span>
+                      {compact && (
+                        <span className={cta && !result.scanpath.ctaHit ? "flag" : ""}>
+                          {!cta
+                            ? "no CTA found"
+                            : result.scanpath.ctaHit
+                              ? `CTA seen at ${(result.scanpath.ctaHit.start / 1000).toFixed(1)}s`
+                              : "CTA not seen in 3s"}
+                        </span>
+                      )}
                       <span>peak {result.metrics.attention.peakZone}</span>
                       <span>
                         {!cta
@@ -453,8 +550,8 @@ export default function Analyzer() {
             </section>
 
             <section className="section" id="layout">
-              <p className="eyebrow">02 Layout</p>
-              <h2>Layout diagnostics</h2>
+              <p className="eyebrow">03 Layout</p>
+              <Decode as="h2">Layout diagnostics</Decode>
               <p className="sub">
                 Measured from the pixels of your design. Each card shows the data behind the number.
               </p>
@@ -527,7 +624,7 @@ export default function Analyzer() {
                       {details}
                     </MetricCard>
                   ) : (
-                    <article key={f.label} className="diag">
+                    <article key={f.label} className="diag" data-fx="dither">
                       {summary}
                       {details}
                     </article>
@@ -535,93 +632,6 @@ export default function Analyzer() {
                 })}
               </div>
               <p className="hint">Estimates from pixel analysis, not from user testing.</p>
-            </section>
-
-            <section className="section" id="brain">
-              <p className="eyebrow">03 Brain</p>
-              <h2>Where research places these functions</h2>
-              <p className="sub">
-                Literature context, not a scan and not a prediction of anyone&apos;s brain: maps from about 13,000
-                neuroimaging studies, weighted by what your design contains. The map changes little between designs; the
-                cards below carry the differences.
-              </p>
-              {!result ? (
-                <div className="brain-grid" aria-hidden="true">
-                  {[0, 1].map((i) => (
-                    <div key={i} className="diag skeleton">
-                      <i className="sk w40" />
-                      <i className="sk w25 tall" />
-                      <i className="sk w90" />
-                      <i className="sk w60" />
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <>
-                  <BrainViewer weights={weights} />
-
-                  <div className="brain-sub">
-                    <h3>Measured from pixels</h3>
-                    <span className="chip">{baseWeights.length} functions</span>
-                  </div>
-                  <BrainCards items={baseWeights} />
-
-                  {!deepStarted ? (
-                    <div className="deep-cta">
-                      <div>
-                        <h3>Deep research analysis</h3>
-                        <p>
-                          Reads what is in the design to add five content-based functions to the brain above (reading,
-                          faces, objects, scenes, value cues), then writes a summary with suggested changes.
-                        </p>
-                        <p className="hint">
-                          Sends a downscaled copy of the image to Mistral AI (an EU company, not used for training).
-                          Avoid screenshots with personal data.
-                        </p>
-                      </div>
-                      <button className="pill" onClick={() => getReview()}>
-                        Generate deep research analysis
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="brain-sub">
-                        <h3>Deep research analysis</h3>
-                        <div className="attn-meta">
-                          {features && <span className="chip">{deepWeights.length} functions added</span>}
-                          <button className="ghost" onClick={() => getReview(true)} disabled={busy}>
-                            {busy ? "Analyzing..." : "Regenerate"}
-                          </button>
-                        </div>
-                      </div>
-                      {features ? (
-                        <BrainCards items={deepWeights} deep />
-                      ) : featuresFailed ? (
-                        <p className="error wide">
-                          Content detection did not return, so the five content-based functions are missing. Regenerate
-                          to try again.
-                        </p>
-                      ) : (
-                        <div className="loading" aria-live="polite">
-                          <PixelField mode="busy" cell={6} />
-                          <p className="hint">Detecting text, faces, imagery and actions... {elapsed}s</p>
-                        </div>
-                      )}
-                      {error && <p className="error wide">{error}</p>}
-                      {(review || busy) && <ReviewCard review={review} busy={busy} elapsed={elapsed} />}
-                    </>
-                  )}
-                </>
-              )}
-
-              <Hint compact={compact} label="Where the maps come from">
-                The maps come from NeuroQuery (Dockès et al., 2020, eLife), built from about 13,000 published studies.
-                The 3D brain is the ICBM152 cortical surface (the right hemisphere shape is a mirror of the left, the
-                data on it is real right-hemisphere data). Deep structures such as the striatum only show in the MRI
-                slices. Each map is rescaled to the same peak, so a weight means the same brightness for every function.
-                Each card shows that function&apos;s own map from the side; its value is a rule of this tool, set from
-                what was measured in your design, not a measurement of a brain.
-              </Hint>
             </section>
           </>
         )}
@@ -672,14 +682,6 @@ function Steps({ spy, goTo, icons = false, badge = {} }) {
         </li>
       ))}
     </ol>
-  );
-}
-
-function PixelIcon({ rows }) {
-  return (
-    <span className="tab-icon" aria-hidden="true">
-      {rows.flatMap((row, y) => row.split("").map((c, x) => <i key={`${x}${y}`} className={c === "#" ? "on" : ""} />))}
-    </span>
   );
 }
 
