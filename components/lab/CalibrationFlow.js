@@ -441,7 +441,7 @@ export default function CalibrationFlow({ tracker, info, browser, onClose, onSav
                 max="40"
                 value={settings.diagonalIn || ""}
                 onChange={(e) => update({ diagonalIn: e.target.value })}
-                placeholder="15.6"
+                placeholder="Type it, e.g. 15.6"
               />
             </label>
             <label>

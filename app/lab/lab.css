@@ -103,4 +103,4 @@
   .lab-grid, .gate-cards { grid-template-columns: 1fr; }
   .calib-form, .calib-stats { grid-template-columns: 1fr; }
 }
-.lab button:disabled, .calib button:disabled { cursor: not-allowed; }
+.lab button:disabled, .calib button:disabled { cursor: not-allowed; opacity: 0.4; filter: grayscale(1); }
