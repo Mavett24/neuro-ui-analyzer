@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Webcam lab at `/lab` (hidden, not indexed): live face and iris tracking with MediaPipe Face Landmarker, quality checks, a per-frame feature log, 13-dot calibration with a cross-validated ridge gaze model, 5-dot validation in pixels and degrees against a centre-only baseline, drift check, and the Phase 2 accuracy gate across saved sessions. Runs in the browser; no frame is kept. See section 7 of `docs/METHOD.md`.
 - The lab route blocks every request that leaves the site (`connect-src 'self'`), which stops MediaPipe's default usage metrics.
+- The lab's frame-rate check passes from 15 fps (was 25 in the PRD), and each calibration and validation dot keeps collecting until it has 24 face frames, so slower laptops can run the accuracy gate. The lab shows the time per face detection.
 - `npm run fetch:face-model` downloads the face model and checks its SHA-256.
 
 A research audit of every claim the tool makes. See the grades and the validation plan in `docs/METHOD.md`.

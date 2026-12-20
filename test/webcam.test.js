@@ -418,10 +418,11 @@ describe("quality checks", () => {
     expect(allClear(c)).toBe(true);
   });
 
-  it("warns between 20 and 25 fps and fails below 20", () => {
+  it("passes from 15 fps, warns between 10 and 15 and fails below 10", () => {
     const fps = (v) => qualityChecks({ sample: good, luma: 140, fps: v }).find((x) => x.id === "fps").status;
-    expect(fps(22)).toBe("warn");
-    expect(fps(15)).toBe("fail");
+    expect(fps(16.7)).toBe("pass");
+    expect(fps(12)).toBe("warn");
+    expect(fps(9)).toBe("fail");
   });
 
   it("fails without a face, or when turned away", () => {

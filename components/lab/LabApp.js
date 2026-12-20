@@ -73,6 +73,7 @@ export default function LabApp() {
         sample: frame.sample,
         fps: frame.fps,
         luma: frame.luma,
+        detectMs: frame.detectMs,
         checks: qualityChecks({ sample: frame.sample, luma: frame.luma, fps: frame.fps }),
       });
       if (logging.current) setLogCount(log.current.length);
@@ -221,6 +222,8 @@ export default function LabApp() {
                 <dd>{Number.isFinite(live?.luma) ? `${f(live.luma, 0)} / 255` : "–"}</dd>
                 <dt>Tracking rate</dt>
                 <dd>{live ? `${f(live.fps)} fps` : "–"}</dd>
+                <dt>Time per detection</dt>
+                <dd>{Number.isFinite(live?.detectMs) ? `${f(live.detectMs, 0)} ms` : "–"}</dd>
                 <dt>Camera</dt>
                 <dd>
                   {info ? `${info.camera.width}×${info.camera.height} @ ${f(info.camera.frameRate, 0)} fps` : "–"}

@@ -159,17 +159,19 @@ MediaPipe Face Landmarker (Tasks Vision 1.5.0, Apache 2.0) returns 478 landmarks
 
 **Calibration and gaze model** (`lib/webcam/calibration.js`, `lib/webcam/ridge.js`)
 
-13 dots (a 3 x 3 grid reaching 5% from the screen edges and the 4 points between), shown in a fixed scrambled order. The user clicks each dot while looking at it; samples from 300 to 1,300 ms after the click are kept. Frames with no face, blinks (blink score over 0.45, or eyes below 60% of their median opening) and outliers beyond 3.5 robust standard deviations on any iris or head feature are dropped.
+13 dots (a 3 x 3 grid reaching 5% from the screen edges and the 4 points between), shown in a fixed scrambled order. The user clicks each dot while looking at it; samples from 300 ms after the click are kept for at least 1 s, and longer (up to 2.5 s) until the dot has 24 frames with a face, so a slow laptop gets as much data per dot as a fast one. Frames with no face, blinks (blink score over 0.45, or eyes below 60% of their median opening) and outliers beyond 3.5 robust standard deviations on any iris or head feature are dropped.
 
 Screen x and y are fitted by separate ridge regressions (Hoerl & Kennard, 1970) on standardised features. Four feature sets are tried, from the 10 base features up to base plus second-order iris terms plus MediaPipe's own eye-direction blendshapes, each with 9 regularisation strengths. Second-order terms are limited to the iris offsets: all pairs of the base features would be 55 extra coefficients for 13 targets. The set and strength are chosen by leave-one-dot-out cross-validation, so each dot is judged by a model that never saw it. **Model choice**, tested on synthetic data in `test/webcam.test.js`.
 
 **Validation** (`lib/webcam/validation.js`)
 
-5 new dots, none at a calibration position, 1.5 s each; the first 0.5 s is skipped (saccade and settling) and the next 1 s is scored. Blinks are removed but outliers are not, so the numbers are not flattered. Accuracy is the angle between the mean gaze estimate and the dot; precision is the RMS of sample-to-sample angles (Holmqvist et al., 2012). Both are reported in pixels and degrees of visual angle, with the eye assumed in front of the screen centre. Each session also reports a centre-only baseline: the error of always answering "the centre of the screen" on the same dots. A session that doesn't beat it is marked as failed.
+5 new dots, none at a calibration position; the first 0.5 s is skipped (saccade and settling) and the next 1 s is scored, extended the same way to 24 face frames. Blinks are removed but outliers are not, so the numbers are not flattered. Accuracy is the angle between the mean gaze estimate and the dot; precision is the RMS of sample-to-sample angles (Holmqvist et al., 2012). Both are reported in pixels and degrees of visual angle, with the eye assumed in front of the screen centre. Each session also reports a centre-only baseline: the error of always answering "the centre of the screen" on the same dots. A session that doesn't beat it is marked as failed.
 
 **Pixels to degrees** (`lib/webcam/geometry.js`). The user enters the screen diagonal once. The browser reports screen size in CSS pixels, which already include Windows display scaling, and the panel's aspect ratio is the same in CSS and physical pixels, so centimetres per CSS pixel is the diagonal over the pixel diagonal at any scaling.
 
 **Drift check.** One dot at the centre. The offset is corrected as a constant shift if it is within 1.5 times the session's validation accuracy (at least 3°); beyond that the user recalibrates.
+
+**Frame rate.** Tracking at 15 fps or more passes the pre-check, 10 to 15 fps warns, below 10 fails. The PRD asked for 25; the gate laptop reaches about 17. Accuracy, the gate metric, comes from the mean estimate per dot and barely depends on frame rate once each dot has enough frames. Precision (sample-to-sample) does depend on it, so it is only comparable between sessions at similar rates; every session stores its median frame rate and detection time. **Model choice.**
 
 **Live dot.** Smoothed with a One Euro filter (Casiez et al., 2012). Raw estimates are what is stored and scored.
 

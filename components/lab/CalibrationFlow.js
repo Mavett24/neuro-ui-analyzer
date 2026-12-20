@@ -25,7 +25,11 @@ import Checks from "./Checks";
 const SETTLE_MS = 300; // after the click, before samples are kept
 const COLLECT_MS = 1000; // samples kept per calibration dot
 const VAL_SETTLE_MS = 500; // validation dot: first 0.5 s skipped (saccade and settling)
-const VAL_COLLECT_MS = 1000; // then 1 s kept, 1.5 s per dot in total
+const VAL_COLLECT_MS = 1000; // then at least 1 s kept
+// At low frame rates a dot keeps collecting past its 1 s until it has this many face frames
+// (capped at MAX_COLLECT_MS), so a 15 fps laptop gets as much data per dot as a 25 fps one.
+const MIN_FACE_FRAMES = 24;
+const MAX_COLLECT_MS = 2500;
 const HIT_PX = 48; // a click this close to the dot counts
 
 class Aborted extends Error {}
@@ -90,7 +94,7 @@ export default function CalibrationFlow({ tracker, info, browser, onClose, onSav
   const gazeModel = useRef(null);
   const offset = useRef({ x: 0, y: 0 });
   const filters = useRef({ x: new OneEuro(), y: new OneEuro() });
-  const stats = useRef({ fps: [], jumps: 0 });
+  const stats = useRef({ fps: [], detectMs: [], jumps: 0 });
   const [phase, setPhaseState] = useState("setup");
   const [settings, setSettings] = useState(() => ({ label: "Legion S7", glasses: false, ...readSettings() }));
   const [live, setLive] = useState(null);
@@ -133,6 +137,7 @@ export default function CalibrationFlow({ tracker, info, browser, onClose, onSav
       if (collector.current) {
         collector.current.buf.push(frame.sample);
         stats.current.fps.push(frame.fps);
+        stats.current.detectMs.push(frame.detectMs);
         if (frame.jump) stats.current.jumps++;
       }
       const p = phaseRef.current;
@@ -181,7 +186,10 @@ export default function CalibrationFlow({ tracker, info, browser, onClose, onSav
 
   async function collect(ms, t) {
     collector.current = { buf: [] };
+    const t0 = performance.now();
     await sleep(ms, t);
+    const faces = () => (collector.current?.buf || []).filter((s) => s.face).length;
+    while (faces() < MIN_FACE_FRAMES && performance.now() - t0 < MAX_COLLECT_MS) await sleep(40, t);
     const buf = collector.current?.buf || [];
     collector.current = null;
     return buf;
@@ -217,7 +225,7 @@ export default function CalibrationFlow({ tracker, info, browser, onClose, onSav
     setDrift(null);
     if (!(await enterFullscreen())) return;
     const t = newToken();
-    stats.current = { fps: [], jumps: 0 };
+    stats.current = { fps: [], detectMs: [], jumps: 0 };
     try {
       await sleep(400, t); // let the fullscreen layout settle
       const W = root.current.clientWidth,
@@ -298,10 +306,15 @@ export default function CalibrationFlow({ tracker, info, browser, onClose, onSav
         glasses: Boolean(settings.glasses),
         camera: info?.camera,
         tracker: { delegate: info?.delegate, mediapipe: MEDIAPIPE_VERSION },
-        quality: { medianFps: median(stats.current.fps), framingJumps: stats.current.jumps },
+        quality: {
+          medianFps: median(stats.current.fps),
+          medianDetectMs: median(stats.current.detectMs.filter(Number.isFinite)),
+          framingJumps: stats.current.jumps,
+        },
         calibration: {
           settleMs: SETTLE_MS,
           collectMs: COLLECT_MS,
+          minFaceFrames: MIN_FACE_FRAMES,
           points: cleaned.map((d) => ({
             index: d.index,
             point: d.point,
@@ -316,6 +329,7 @@ export default function CalibrationFlow({ tracker, info, browser, onClose, onSav
         validation: {
           settleMs: VAL_SETTLE_MS,
           collectMs: VAL_COLLECT_MS,
+          minFaceFrames: MIN_FACE_FRAMES,
           ...v,
           points: vDots.map((d) => ({
             point: d.point,
