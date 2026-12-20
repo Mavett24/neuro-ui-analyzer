@@ -671,3 +671,108 @@
   .sp-name span, .sp-tag, .sp-cue { opacity: 1; transform: none; filter: none; animation: none !important; }
     .lp-hero h1 > span > span, .lp-hero .lp-badge, .lp-hero .lp-actions, .lp-hero .lp-facts > div, .lp-hero .lp-hero-visual, .lp-hero .lp-lead span { opacity: 1; transform: none; filter: none; transition: none; }
 }
+
+/* ---------- Mobile-first pass ----------
+   Kept in one block at the end so the desktop rules above stay as they are. Principles: nothing
+   hides behind a sideways scroll, every control is a thumb target (44px), and the scroll-driven
+   sections cost fewer flicks on a phone. */
+
+/* Hero on phones and narrow tablets: the brain is a full-bleed picture above the copy. Solid at
+   the top, dissolving to nothing at the bottom, so it melts into the canvas behind the headline
+   instead of ending on an edge. The mask replaces the shader's own edge fades (see Hero.js). */
+@media (max-width: 900px) {
+  .lp-nav .brand { font-size: 17px; gap: 10px; }
+  .lp-hero-inner > .lp-hero-copy { position: relative; z-index: 1; }
+  .lp-hero-visual { height: clamp(300px, 84vw, 460px); margin: -32px -20px -44px; }
+  .lp-hero-visual .pixel-brain {
+    inset: 0;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.96) 28%, rgba(0, 0, 0, 0.72) 50%, rgba(0, 0, 0, 0.36) 72%, rgba(0, 0, 0, 0.1) 88%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.96) 28%, rgba(0, 0, 0, 0.72) 50%, rgba(0, 0, 0, 0.36) 72%, rgba(0, 0, 0, 0.1) 88%, transparent 100%);
+  }
+  /* One quiet line naming the map on screen, no inspect hint: the brain is only watched here. */
+  .lp-hero-visual figcaption { left: 20px; right: 20px; bottom: 64px; flex-direction: row; align-items: baseline; gap: 12px; }
+  .lp-hero-visual figcaption .inspect-hint, .lp-hero-visual .term em { display: none; }
+  .lp-hero-visual .term strong { font-size: 15px; color: var(--moss-80); }
+  .lp-hero-visual { cursor: default; }
+}
+@media (max-width: 640px) {
+  .lp-hero-inner { padding-top: 24px; }
+  .lp-hero-visual { margin: -24px -20px -40px; }
+  /* Two stacked, full-width actions: the primary one first, both inside thumb reach. */
+  .lp-actions { flex-direction: column; gap: 10px; margin-top: 28px; }
+  .lp-actions > a, .lp-cta-actions > a { justify-content: center; min-height: 48px; }
+  .lp-cta-actions { flex-direction: column; gap: 10px; }
+  .lp-nav-cta { min-height: 36px; display: inline-flex; align-items: center; }
+}
+@media (max-width: 359px) { .lp-nav .brand { font-size: 0; gap: 0; } }
+
+/* How it works: all five steps visible as one rail instead of a strip that scrolls sideways and
+   cuts the third step in half. The step name and time move into the copy below on phones, where
+   "Step 0x" and the title already carry them. */
+@media (max-width: 900px) {
+  .flow-rail { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; overflow: visible; padding-bottom: 0; scroll-snap-type: none; }
+  .flow-rail li { flex: none; }
+  .flow-rail .wire { left: 48px; right: -4px; }
+}
+@media (max-width: 640px) {
+  .flow-rail button { min-height: 44px; }
+  .flow-rail .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .flow-rail .track { margin-top: 12px; }
+  .flow-stage { margin-top: 28px; }
+  .flow-copy h3 { font-size: 26px; }
+  .lp-head { margin-bottom: 32px; }
+}
+
+/* Metrics tour: the four results as one segmented row that always fits, so the reader sees all
+   four and where they are, instead of tabs cut off at the screen edge. */
+@media (max-width: 1000px) {
+  .mt-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
+  .mt-tabs button { min-width: 0; }
+  .mt-tab-name { overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 700px) {
+  .mt-tabs { gap: 4px; }
+  .mt-tabs button { flex-direction: column; align-items: flex-start; gap: 4px; min-height: 64px; padding: 10px 10px 12px; font-size: 13px; line-height: 1.2; border-radius: 10px; }
+  .mt-tab-name { white-space: normal; overflow: visible; }
+  .mt-stage { padding-top: 68px; }
+}
+
+/* Scroll-driven sections: on a phone a screen height is a short flick, so each step gets less
+   scroll. The components read --pace and scale their timelines to match. */
+.pb { height: calc(100vh + (var(--pb-h, 800vh) - 100vh) * var(--pace, 1)); }
+.mt { height: calc(100vh + (var(--mt-h, 600vh) - 100vh) * var(--pace, 1)); }
+@media (max-width: 700px) { .pb, .mt { --pace: 0.62; } }
+@media (prefers-reduced-motion: reduce) { .pb, .mt { height: auto; } }
+
+/* Footer call to action: full-width buttons, like the hero. */
+@media (max-width: 640px) {
+  .lp-foot-bar nav { gap: 4px 20px; }
+  .lp-foot-bar nav a, .lp-foot-bar nav .linklike { display: inline-flex; align-items: center; min-height: 40px; }
+}
+/* Hero caption on phones sits in the empty top corner, clear of the brain, as an instrument readout. */
+@media (max-width: 900px) {
+  .lp-hero-visual figcaption { top: 36px; bottom: auto; flex-direction: column; align-items: flex-start; gap: 4px; }
+}
+@media (max-width: 640px) {
+  /* "Know where the eyes" on one line, "land first" on the next, from 360px up. */
+  .lp-hero h1 { font-size: clamp(29px, 8.5vw, 42px); }
+}
+/* Layout check demo on phones: label over value, status on the right, so long labels and units
+   wrap in their own space instead of running into each other. */
+@media (max-width: 640px) {
+  .v-check li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label chip" "val chip"; row-gap: 4px; padding: 8px 0; }
+  .v-check .c-label { grid-area: label; }
+  .v-check .c-val { grid-area: val; white-space: normal; }
+  .v-check .chip { grid-area: chip; }
+  .c-score { gap: 16px; }
+  .c-big { font-size: 44px; }
+}
+@media (max-width: 1000px) {
+  .mt-stage { grid-template-rows: auto min(96vw, 48svh) auto; }
+}
+/* On narrow phones the brain fills the width, so the caption goes under it, centred in the faded
+   zone where the brain is already nearly transparent. */
+@media (max-width: 640px) {
+  .lp-hero-visual figcaption { top: auto; bottom: 50px; left: 20px; right: 20px; flex-direction: row; justify-content: center; align-items: baseline; gap: 10px; text-align: center; }
+  .lp-hero-visual .term strong { font-size: 14px; }
+}

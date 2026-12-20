@@ -5,6 +5,7 @@ import { C, rgb, sampleGrid } from "./pixel";
 import { loadSurfaceData } from "../../lib/brain";
 import { REGIONS } from "../../lib/regions";
 import { useLatest } from "../../lib/hooks";
+import { pace, paced } from "./pace";
 
 // Metrics as one scroll-scrubbed stage, built to read differently from the brain section above:
 // a timeline of four results across the top, the visual on the left inside a specimen frame, the
@@ -177,7 +178,7 @@ export default function MetricsTour() {
       return;
     }
     const top = section.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: top + (startOf(j) + HOLD * 0.3) * window.innerHeight, behavior: "smooth" });
+    window.scrollTo({ top: top + (startOf(j) + HOLD * 0.3) * pace(section) * window.innerHeight, behavior: "smooth" });
   };
 
   useEffect(() => {
@@ -307,7 +308,7 @@ export default function MetricsTour() {
     const X = (s, i) => (s === 0 ? 0.5 + (tx[0][i] - 0.5) * bs : tx[s][i]);
     const Y = (s, i) => (s === 0 ? 0.5 + (ty[0][i] - 0.5) * bs : ty[s][i]);
 
-    const scrolled = () => -section.getBoundingClientRect().top / window.innerHeight;
+    const scrolled = () => paced(-section.getBoundingClientRect().top / window.innerHeight, pace(section));
     let u = 0,
       lastShown = -1,
       lastSettled = true,

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { loadSurfaceData } from "../../lib/brain";
+import { pace, paced } from "./pace";
 
 // Full-bleed section break. A flat grid of pixels, a screenshot in the abstract, folds into the
 // real ICBM152 cortex as the section scrolls into view, then holds while five NeuroQuery maps light
@@ -191,7 +192,10 @@ export default function ParticleBrain() {
       return;
     }
     const top = section.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: top + (FOLD + PER_MAP * (j + 0.35)) * window.innerHeight, behavior: "smooth" });
+    window.scrollTo({
+      top: top + (FOLD + PER_MAP * (j + 0.35)) * pace(section) * window.innerHeight,
+      behavior: "smooth",
+    });
   };
 
   useEffect(() => {
@@ -320,7 +324,8 @@ export default function ParticleBrain() {
     });
 
     // How far the section has scrolled, in screen heights from its top reaching the top of the viewport.
-    const scrolled = () => Math.max(-1, -section.getBoundingClientRect().top / window.innerHeight);
+    const scrolled = () =>
+      Math.max(-1, paced(-section.getBoundingClientRect().top / window.innerHeight, pace(section)));
     let u = 0; // smoothed, so a jump of the wheel still plays as motion
     forcedRef.current.redraw = () => start();
 
