@@ -21,3 +21,6 @@ DESIGN.md
 Thumbs.db
 desktop.ini
 *.log
+
+# Python
+__pycache__/

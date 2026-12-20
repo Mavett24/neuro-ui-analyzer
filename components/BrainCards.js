@@ -6,7 +6,7 @@ import MetricCard, { useCompact } from "./MetricCard";
 
 // Brain function cards: text on the left, a side-view "glass brain" of that function's own
 // NeuroQuery map on the right. The map shows where the function sits, brightness shows how
-// strongly this design is estimated to engage it.
+// much weight this design gives that function (a rule of this tool, not a measurement).
 
 // Side-view outline of the MNI152 template on the 4mm map grid (55 x 46, bit-packed, bottom row first).
 const SILHOUETTE =
@@ -85,7 +85,7 @@ function BrainMap({ proj, weight }) {
             const t = Math.min(1, v * weight * 1.5);
             const [R, G, B] = ramp(t);
             ctx.fillStyle = `rgba(${R}, ${G}, ${B}, ${0.45 + 0.55 * t})`;
-          } else ctx.fillStyle = "rgba(140, 171, 135, 0.35)"; // linked regions, not engaged
+          } else ctx.fillStyle = "rgba(140, 171, 135, 0.35)"; // linked regions, below the weighted threshold
         } else ctx.fillStyle = "rgba(62, 74, 60, 0.32)";
         ctx.fillRect(x * s, r * s, s - 1, s - 1);
       }
@@ -135,7 +135,7 @@ export default function BrainCards({ items, deep = false }) {
             </div>
             <div className="diag-num">
               {w.weight.toFixed(2)}
-              <small>estimated demand, 0 to 1</small>
+              <small>weight from this design, 0 to 1</small>
             </div>
           </>
         );
@@ -164,7 +164,7 @@ export default function BrainCards({ items, deep = false }) {
             {viz}
           </MetricCard>
         ) : (
-          <article key={w.key} className={`diag ${cls}`} style={style}>
+          <article key={w.key} className={`diag ${cls}`} style={style} data-fx="dither">
             <div className="diag-body">
               {summary}
               {text}

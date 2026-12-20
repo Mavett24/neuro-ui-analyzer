@@ -1,0 +1,5 @@
+numpy>=1.26
+opencv-python-headless>=4.8
+onnxruntime>=1.17
+# parity_check.py only
+playwright>=1.40

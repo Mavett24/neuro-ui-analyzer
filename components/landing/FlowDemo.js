@@ -31,15 +31,6 @@ const STEPS = [
     out: ["PNG, JPG or WebP", "Same file, same reading"],
   },
   {
-    key: "brain",
-    name: "Brain areas",
-    time: "under 1s",
-    where: "On your device",
-    title: "See which brain systems it is likely to engage",
-    body: "Meta-analytic brain maps, weighted by measures read from your pixels.",
-    out: ["3D surface and MRI slices", "Every region named"],
-  },
-  {
     key: "heat",
     name: "Heatmap",
     time: "about 2s",
@@ -58,13 +49,22 @@ const STEPS = [
     out: ["Pass, note or issue", "WCAG button contrast"],
   },
   {
+    key: "brain",
+    name: "Brain areas",
+    time: "under 1s",
+    where: "On your device",
+    title: "See where research places those functions",
+    body: "Literature maps from 13,000 neuroimaging studies, weighted by what your design contains. Context, not a scan.",
+    out: ["3D surface and MRI slices", "Every region named"],
+  },
+  {
     key: "deep",
     name: "Deep research",
     time: "about 10s",
     where: "Opt-in, cloud",
     title: "Generate the deep research analysis",
     body: "On request, a vision model reads the content and explains each issue.",
-    out: ["Six more brain functions", "Issues with the principle behind them"],
+    out: ["Five more brain functions", "Issues with the principle behind them"],
   },
 ];
 
@@ -141,7 +141,7 @@ export default function FlowDemo() {
             ))}
           </ul>
         </div>
-        <div className="flow-window">
+        <div className="flow-window" data-fx="dither">
           <div className="window-bar">
             <i />
             <i />
@@ -329,10 +329,11 @@ function CheckViz({ sample }) {
     },
     {
       label: "Attention on CTA",
-      to: s.cta.attentionPct,
-      unit: "% of peak",
+      to: s.cta.fixationSharePct,
+      decimals: 1,
+      unit: `% of fixations, more than ${s.cta.rankPct}% of the page`,
       status: s.status.attention,
-      fill: s.cta.attentionPct / 100,
+      fill: s.cta.rankPct / 100,
     },
   ];
   const ok = rows.filter((r) => r.status === "good").length;
@@ -350,7 +351,8 @@ function CheckViz({ sample }) {
         </div>
         <p>
           {plural(rows.length - ok - issues, "note", "notes")}, {plural(issues, "issue", "issues")}. Clutter is{" "}
-          {clutter} and the button gets {s.cta.attentionPct}% of the peak attention.
+          {clutter} and the button draws {s.cta.fixationSharePct}% of predicted fixations from {s.cta.areaSharePct}% of
+          the screen.
         </p>
       </div>
       <ol>
@@ -414,14 +416,13 @@ const REVIEW = [
   ],
 ];
 // Content weights for the sample, from computeWeights with the content an analyst would detect
-// (moderate text, no faces, one 3D object, an award badge, about eight choices).
+// (moderate text, no faces, one 3D object, an award badge).
 const DEEP = [
   ["Reading", 0.5],
   ["Faces", 0],
   ["Objects", 0.28],
   ["Scenes", 0],
   ["Value cues", 0.33],
-  ["Choice between options", 0.79],
 ];
 
 // Where each review line starts in the typed-out text (lines are joined with a newline).

@@ -1,0 +1,47 @@
+{
+  "dataset": "UEyes (Jiang et al., CHI 2023), CC BY 4.0",
+  "duration_s": 3,
+  "fit": "600 training images; tested on the 108-image test split",
+  "params": {
+    "sigma": 0.02,
+    "a": 0.4,
+    "b": 0.75
+  },
+  "baseline": "centre bias: mean human heatmap over all training images",
+  "test_ig_raw": {
+    "mean": -0.46963555887119424,
+    "ci95": [
+      -0.6194043967300841,
+      -0.3087533802995472
+    ]
+  },
+  "test_ig_calibrated": {
+    "mean": 0.2878810180991539,
+    "ci95": [
+      0.2244645296245605,
+      0.3556971108318844
+    ]
+  },
+  "by_category": {
+    "desktop": {
+      "images": 27,
+      "raw_ig": -0.11879058040249348,
+      "calibrated_ig": 0.35425981492089575
+    },
+    "mobile": {
+      "images": 27,
+      "raw_ig": -0.8175148412632984,
+      "calibrated_ig": 0.2601379782791055
+    },
+    "poster": {
+      "images": 27,
+      "raw_ig": -0.65130933303202,
+      "calibrated_ig": 0.2665730694812764
+    },
+    "web": {
+      "images": 27,
+      "raw_ig": -0.29092748078696534,
+      "calibrated_ig": 0.2705532097153382
+    }
+  }
+}

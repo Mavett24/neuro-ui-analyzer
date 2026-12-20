@@ -15,6 +15,12 @@ The AAL atlas is distributed by its authors as freeware under the GNU General Pu
 
 The region descriptions in `lib/regions.js` were written for this project and are MIT-licensed. The region names follow the AAL nomenclature.
 
+## UEyes (calibration and validation data)
+
+The calibration numbers and the centre prior in `lib/calibration.json` were derived from the UEyes dataset, which is not redistributed here.
+
+Jiang, Y., Leiva, L. A., Rezazadegan Tavakoli, H., Houssel, P. R. B., Kylmälä, J., & Oulasvirta, A. (2023). _UEyes: Understanding Visual Saliency across User Interface Types._ CHI. Dataset: https://zenodo.org/records/8010312, licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
+
 ## UNISAL
 
 Droste, R., Jiao, J., & Noble, J. A. (2020). _Unified Image and Video Saliency Modeling._ ECCV.

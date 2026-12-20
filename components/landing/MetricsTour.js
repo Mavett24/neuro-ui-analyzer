@@ -5,6 +5,7 @@ import { C, rgb, sampleGrid } from "./pixel";
 import { loadSurfaceData } from "../../lib/brain";
 import { REGIONS } from "../../lib/regions";
 import { useLatest } from "../../lib/hooks";
+import { pace, paced } from "./pace";
 
 // Metrics as one scroll-scrubbed stage, built to read differently from the brain section above:
 // a timeline of four results across the top, the visual on the left inside a specimen frame, the
@@ -30,14 +31,14 @@ const STATES = [
     key: "brain",
     tab: "Brain model",
     title: "Brain maps from 13,000 studies",
-    lead: "Meta-analytic brain maps, weighted by what was measured in your design.",
+    lead: "Where research places the functions your design calls on: literature context, not a recording.",
     how: [
       "One NeuroQuery map per function",
       "Weights from your measurements, formula shown",
       "Drawn on the ICBM152 surface, AAL region names",
     ],
     assumes: [
-      ["An estimate, not a scan", "no brain is recorded"],
+      ["Literature context, not a scan", "no brain is recorded or predicted"],
       ["Population average", "where research places a function, not one person"],
     ],
     source: "NeuroQuery, Dockès et al. 2020 · ICBM152 · AAL atlas, Tzourio-Mazoyer et al. 2002",
@@ -86,7 +87,7 @@ const STATES = [
     lead: "On request, a vision model reads the screen's content and names the principle behind each issue.",
     how: [
       "Finds text, faces, objects, prices and actions",
-      "Adds six content-based brain functions",
+      "Adds five content-based brain functions",
       "Cites Hick's law, Fitts's law, Gestalt and hierarchy",
     ],
     assumes: [
@@ -177,7 +178,7 @@ export default function MetricsTour() {
       return;
     }
     const top = section.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: top + (startOf(j) + HOLD * 0.3) * window.innerHeight, behavior: "smooth" });
+    window.scrollTo({ top: top + (startOf(j) + HOLD * 0.3) * pace(section) * window.innerHeight, behavior: "smooth" });
   };
 
   useEffect(() => {
@@ -307,7 +308,7 @@ export default function MetricsTour() {
     const X = (s, i) => (s === 0 ? 0.5 + (tx[0][i] - 0.5) * bs : tx[s][i]);
     const Y = (s, i) => (s === 0 ? 0.5 + (ty[0][i] - 0.5) * bs : ty[s][i]);
 
-    const scrolled = () => -section.getBoundingClientRect().top / window.innerHeight;
+    const scrolled = () => paced(-section.getBoundingClientRect().top / window.innerHeight, pace(section));
     let u = 0,
       lastShown = -1,
       lastSettled = true,

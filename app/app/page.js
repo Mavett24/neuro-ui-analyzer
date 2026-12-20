@@ -16,18 +16,19 @@ import MetricCard, { useCompact } from "../../components/MetricCard";
 import { getAnalysis, listAnalyses, patchAnalysis, saveAnalysis } from "../../lib/history";
 import { AttentionViz, BalanceViz, ClutterViz, ColourViz, ContrastViz, WhitespaceViz } from "../../components/DiagViz";
 import PrivacyLinks from "../../components/PrivacyLinks";
+import PixelIcon, { ICONS } from "../../components/PixelIcon";
+import Decode from "../../components/Decode";
 
+// Brain first: it is the part people remember, so it leads the report, then what the eyes do,
+// then the layout numbers.
 const SECTIONS = [
   ["brain", "Brain"],
   ["attention", "Attention"],
   ["layout", "Layout"],
 ];
-// 5 by 5 pixel icons for the phone tab bar: an eye, a grid of blocks, a brain.
-const TAB_ICONS = [
-  [".....", ".###.", "#.#.#", ".###.", "....."],
-  ["##.##", "##.##", ".....", "##.##", "##.##"],
-  [".###.", "#.#.#", "##.##", "#.#.#", ".###."],
-];
+const BRAIN = SECTIONS.findIndex(([id]) => id === "brain");
+// 5 by 5 pixel icons for the phone tab bar, in SECTIONS order, and a plus for New.
+const TAB_ICONS = [ICONS.brain, ICONS.eye, ICONS.grid];
 // Each analysis is saved to this browser's history (lib/history.js), keyed by a hash of the
 // file's bytes, so uploading the same file again gives the same reading.
 async function fileKey(file) {
@@ -46,7 +47,7 @@ function setUrlId(id) {
   window.history.replaceState(null, "", url);
 }
 
-const DEEP_KEYS = ["reading", "faces", "objects", "scenes", "reward", "decision"];
+const DEEP_KEYS = ["reading", "faces", "objects", "scenes", "reward"];
 
 export default function Analyzer() {
   const input = useRef(null);
@@ -110,6 +111,10 @@ export default function Analyzer() {
   const [imageKey, setImageKey] = useState(null);
   // Where the reader is: progress through each results section, for the nav.
   const [spy, setSpy] = useState({ active: 0, parts: [0, 0, 0] });
+  // The deep analysis takes ten seconds or more, and people scroll away while it runs. The Brain tab
+  // carries a dot while it runs and until the finished result has been looked at.
+  const [deepUnseen, setDeepUnseen] = useState(false);
+  const activeRef = useRef(0);
   const tracking = Boolean(preview && (result || analyzing));
   useEffect(() => {
     if (!tracking) return;
@@ -126,6 +131,8 @@ export default function Analyzer() {
         if (r.top <= anchor) active = i;
         return atEnd ? 1 : Math.round(Math.max(0, Math.min(1, (anchor - r.top) / r.height)) * 100) / 100;
       });
+      activeRef.current = active;
+      if (active === BRAIN) setDeepUnseen(false);
       setSpy((prev) =>
         prev.active === active && prev.parts.every((v, i) => v === parts[i]) ? prev : { active, parts }
       );
@@ -254,6 +261,7 @@ export default function Analyzer() {
       const done = { ...meta, review: text, seconds: ((performance.now() - started) / 1000).toFixed(1) };
       setReview(done);
       patchAnalysis(imageKey, { review: done });
+      if (activeRef.current !== BRAIN) setDeepUnseen(true);
     } catch (e) {
       setReview(null);
       setError(e.message);
@@ -310,8 +318,21 @@ export default function Analyzer() {
       </nav>
 
       {showResults && (
-        <nav className="tabbar" aria-label="Sections of this analysis">
-          <Steps spy={spy} goTo={goTo} icons />
+        <nav className="tabbar" aria-label="This analysis">
+          <div className="tab-rail" aria-hidden="true">
+            {spy.parts.map((p, i) => (
+              <span key={i} className={i === spy.active ? "on" : p >= 1 ? "done" : ""}>
+                <i style={{ transform: `scaleX(${p})` }} />
+              </span>
+            ))}
+          </div>
+          <Steps spy={spy} goTo={goTo} icons badge={{ [BRAIN]: busy ? "busy" : deepUnseen ? "new" : null }} />
+          <button type="button" className="tab-new" onClick={() => input.current.click()}>
+            <span className="tab-glyph">
+              <PixelIcon rows={ICONS.plus} />
+            </span>
+            <span className="name">New</span>
+          </button>
         </nav>
       )}
 
@@ -343,9 +364,11 @@ export default function Analyzer() {
           <>
             <section className="section" id="brain">
               <p className="eyebrow">01 Brain</p>
-              <h2>Regions likely engaged</h2>
+              <Decode as="h2">Where research places these functions</Decode>
               <p className="sub">
-                An estimate, not a scan: meta-analytic brain maps, weighted by what was measured in your design.
+                Literature context, not a scan and not a prediction of anyone&apos;s brain: maps from about 13,000
+                neuroimaging studies, weighted by what your design contains. The map changes little between designs; the
+                cards below carry the differences.
               </p>
               {!result ? (
                 <div className="brain-grid" aria-hidden="true">
@@ -369,12 +392,12 @@ export default function Analyzer() {
                   <BrainCards items={baseWeights} />
 
                   {!deepStarted ? (
-                    <div className="deep-cta">
+                    <div className="deep-cta" data-fx="dither">
                       <div>
                         <h3>Deep research analysis</h3>
                         <p>
-                          Reads what is in the design to add six content-based functions to the brain above (reading,
-                          faces, objects, scenes, value cues, choice), then writes a summary with suggested changes.
+                          Reads what is in the design to add five content-based functions to the brain above (reading,
+                          faces, objects, scenes, value cues), then writes a summary with suggested changes.
                         </p>
                         <p className="hint">
                           Sends a downscaled copy of the image to Mistral AI (an EU company, not used for training).
@@ -400,7 +423,7 @@ export default function Analyzer() {
                         <BrainCards items={deepWeights} deep />
                       ) : featuresFailed ? (
                         <p className="error wide">
-                          Content detection did not return, so the six content-based functions are missing. Regenerate
+                          Content detection did not return, so the five content-based functions are missing. Regenerate
                           to try again.
                         </p>
                       ) : (
@@ -416,27 +439,28 @@ export default function Analyzer() {
                 </>
               )}
 
-              <p className="hint">
+              <Hint compact={compact} label="Where the maps come from">
                 The maps come from NeuroQuery (Dockès et al., 2020, eLife), built from about 13,000 published studies.
                 The 3D brain is the ICBM152 cortical surface (the right hemisphere shape is a mirror of the left, the
                 data on it is real right-hemisphere data). Deep structures such as the striatum only show in the MRI
-                slices. Each card shows that function&apos;s own map from the side, and the value is this tool&apos;s
-                estimate of how much your design asks of that function, not a measurement.
-              </p>
+                slices. Each map is rescaled to the same peak, so a weight means the same brightness for every function.
+                Each card shows that function&apos;s own map from the side; its value is a rule of this tool, set from
+                what was measured in your design, not a measurement of a brain.
+              </Hint>
             </section>
 
             <section className="section attn" id="attention">
               <p className="eyebrow">02 Attention</p>
-              <h2>Where the eyes go first</h2>
+              <Decode as="h2">Where the eyes go first</Decode>
               <p className="sub">Predicted gaze for the first seconds of free viewing.</p>
-              <article className="attn-card" aria-busy={!result}>
+              <article className="attn-card" aria-busy={!result} data-fx="dither">
                 <div className="window-bar">
                   <i />
                   <i />
                   <i />
                   <span>attention.map</span>
                 </div>
-                <div className="attn-tools">
+                <div className="attn-tools" hidden={compact && Boolean(result)}>
                   <div className="attn-meta">
                     <span className="heat-legend">
                       Low <i /> High
@@ -469,7 +493,9 @@ export default function Analyzer() {
                     saliency={result.saliency}
                     path={result.scanpath}
                     heat={heat}
+                    onHeat={() => setHeat(!heat)}
                     cta={cta}
+                    compact={compact}
                   />
                 ) : (
                   <div className="attn-stage">
@@ -483,13 +509,24 @@ export default function Analyzer() {
                   <span className={result ? "" : "live"}>{result ? "complete" : "predicting gaze"}</span>
                   {result ? (
                     <>
-                      <span>{unisal ? "UNISAL gaze model" : "contrast fallback"}</span>
+                      <span>{unisal ? "UNISAL, calibrated on UI eye tracking" : "contrast fallback"}</span>
                       <span>{result.scanpath.fixations.length} predicted fixations in 3s</span>
+                      {compact && (
+                        <span className={cta && !result.scanpath.ctaHit ? "flag" : ""}>
+                          {!cta
+                            ? "no CTA found"
+                            : result.scanpath.ctaHit
+                              ? `CTA seen at ${(result.scanpath.ctaHit.start / 1000).toFixed(1)}s`
+                              : "CTA not seen in 3s"}
+                        </span>
+                      )}
                       <span>peak {result.metrics.attention.peakZone}</span>
                       <span>
-                        {cta
-                          ? `${result.metrics.attention.ctaAttentionPctOfPeak}% of peak attention on the CTA`
-                          : "no CTA found"}
+                        {!cta
+                          ? "no CTA found"
+                          : result.metrics.attention.ctaFixationSharePct != null
+                            ? `${result.metrics.attention.ctaFixationSharePct}% of predicted fixations on the CTA`
+                            : `${result.metrics.attention.ctaAttentionPctOfPeak}% of peak attention on the CTA`}
                       </span>
                     </>
                   ) : (
@@ -498,9 +535,9 @@ export default function Analyzer() {
                 </div>
               </article>
               {result && (
-                <p className="hint">
+                <Hint compact={compact} label="How the gaze is predicted">
                   {unisal
-                    ? "Predicted by UNISAL, a model fine-tuned on human eye-tracking data (MIT1003: natural photos, 3 seconds of free viewing). No UIs were in its training data, and it cannot see motion, so animated elements are likely underrated."
+                    ? "Predicted by UNISAL, a gaze model trained on eye tracking over photos and video (MIT1003: 3 seconds of free viewing), then calibrated on UEyes, an eye-tracking dataset of 1,980 UI screenshots. Calibrated, it predicts where people look better than a centre-only guess on every UI type in the held-out test images (details in the method). It cannot see motion, so animated elements are likely underrated."
                     : "Contrast-based fallback, because the gaze model could not load. It is not trained on eye-tracking data."}
                   {
                     " The numbered path is a predicted order of fixations derived from that map (winner-take-all with inhibition of return, Itti, Koch & Niebur, 1998), not a recording."
@@ -508,13 +545,13 @@ export default function Analyzer() {
                   {cta
                     ? " The outline marks the detected primary button, with its match score (a heuristic, not a probability)."
                     : " No filled button was detected with enough confidence, so none is outlined."}
-                </p>
+                </Hint>
               )}
             </section>
 
             <section className="section" id="layout">
               <p className="eyebrow">03 Layout</p>
-              <h2>Layout diagnostics</h2>
+              <Decode as="h2">Layout diagnostics</Decode>
               <p className="sub">
                 Measured from the pixels of your design. Each card shows the data behind the number.
               </p>
@@ -555,8 +592,11 @@ export default function Analyzer() {
                               }
                             : f.label.startsWith("Attention on CTA")
                               ? {
-                                  big: `${m.attention.ctaAttentionPctOfPeak}%`,
-                                  unit: "of peak attention",
+                                  big: `${m.attention.ctaFixationSharePct ?? m.attention.ctaAttentionPctOfPeak}%`,
+                                  unit:
+                                    m.attention.ctaFixationSharePct != null
+                                      ? `of predicted fixations, on ${m.attention.ctaAreaSharePct}% of the screen`
+                                      : "of peak attention",
                                   viz: <AttentionViz saliency={result.saliency} box={cta?.box} />,
                                 }
                               : { big: f.value, unit: "", viz: null };
@@ -584,7 +624,7 @@ export default function Analyzer() {
                       {details}
                     </MetricCard>
                   ) : (
-                    <article key={f.label} className="diag">
+                    <article key={f.label} className="diag" data-fx="dither">
                       {summary}
                       {details}
                     </article>
@@ -609,7 +649,7 @@ export default function Analyzer() {
 
 // Section switcher. In the top bar on larger screens, and as a bottom tab bar on phones,
 // where the thumb can reach it.
-function Steps({ spy, goTo, icons = false }) {
+function Steps({ spy, goTo, icons = false, badge = {} }) {
   return (
     <ol className="steps" aria-label={icons ? undefined : "Sections of this analysis"}>
       {SECTIONS.map(([id, name], i) => (
@@ -621,9 +661,14 @@ function Steps({ spy, goTo, icons = false }) {
             onClick={() => goTo(id)}
           >
             {icons ? (
-              <span className="tab-icon" aria-hidden="true">
-                {TAB_ICONS[i].flatMap((row, y) =>
-                  row.split("").map((c, x) => <i key={`${x}${y}`} className={c === "#" ? "on" : ""} />)
+              <span className="tab-glyph">
+                <PixelIcon rows={TAB_ICONS[i]} />
+                {badge[i] && (
+                  <b className={`tab-dot ${badge[i]}`}>
+                    <span className="sr-only">
+                      {badge[i] === "busy" ? ", deep analysis running" : ", deep analysis ready"}
+                    </span>
+                  </b>
                 )}
               </span>
             ) : (
@@ -637,5 +682,17 @@ function Steps({ spy, goTo, icons = false }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+// Method notes under a section. On larger screens they read as a footnote. On phones they would
+// be a wall of small text between two sections, so they fold behind a labelled toggle.
+function Hint({ compact, label, children }) {
+  if (!compact) return <p className="hint">{children}</p>;
+  return (
+    <details className="hint-more">
+      <summary>{label}</summary>
+      <p className="hint">{children}</p>
+    </details>
   );
 }

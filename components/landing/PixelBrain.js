@@ -12,12 +12,19 @@ import { REGIONS } from "../../lib/regions";
 //
 // interactive: hovering opens a fovea-sized lens (sharper, brighter, periphery dims), the sway and
 //   the map cycle hold still, and onRegion reports the AAL region under the cursor.
+// tap: with interactive, a touch also opens the lens for a few seconds. Off where the brain is only
+//   meant to be watched (the phone hero).
 // focus: a term key. While set, the cycle stops and the brain blends to that map.
+// exitRef: a ref holding 0 to 1. As it rises the cells grow and the brain fades: it loses
+//   resolution as it leaves, the way the periphery does.
+// fade: [top, bottom] edge fades as fractions of the height. 0 turns that edge's fade off, so a CSS
+//   mask can take over. swayMs: the sway period scale; lower is livelier.
 
-const CYCLE = ["visual", "attention", "reading", "faces", "load", "reward"];
+const CYCLE = ["visual", "attention", "reading", "faces", "objects", "reward"];
 const HOLD_MS = 2600;
 const BLEND_MS = 1200;
 const LENS = 6.5; // lens radius, in cells
+const FADE = [0.26, 0.28];
 
 const BRAIN_VERT = /* glsl */ `
   attribute float aConv;
@@ -68,6 +75,8 @@ const QUAD_FRAG = /* glsl */ `
   uniform vec2 uMouse;   // pointer, in cells from the bottom left
   uniform float uHover;  // 0 to 1
   uniform float uLens;
+  uniform float uFadeTop; // 0: no fade at the top edge
+  uniform float uFadeBot; // 0: no fade at the bottom edge
 
   float bayer(vec2 p) {
     int x = int(mod(p.x, 4.0));
@@ -97,7 +106,8 @@ const QUAD_FRAG = /* glsl */ `
     vec4 s = texture2D(uTex, (cell + 0.5) / uGrid);
     float v = 1.0 - (cell.y + 0.5) * uCell / uSize.y;
     if (v > uReveal) discard;
-    float fade = smoothstep(0.0, 0.26, v) * (1.0 - smoothstep(0.72, 1.0, v));
+    float fade = (uFadeTop > 0.0 ? smoothstep(0.0, uFadeTop, v) : 1.0) *
+      (uFadeBot > 0.0 ? 1.0 - smoothstep(1.0 - uFadeBot, 1.0, v) : 1.0);
 
     if (s.b < 0.5) {
       // Outside the brain the lens draws only its outline.
@@ -147,7 +157,11 @@ export default function PixelBrain({
   terms = CYCLE,
   focus = null,
   interactive = false,
+  tap = true,
   zoom = 1,
+  fade = FADE,
+  swayMs = 9000,
+  exitRef = null,
 }) {
   const wrap = useRef(null);
   const canvasRef = useRef(null);
@@ -155,6 +169,8 @@ export default function PixelBrain({
   const termCb = useLatest(onTerm);
   const regionCb = useLatest(onRegion);
   const focusRef = useLatest(focus);
+  const swayRef = useLatest(swayMs);
+  const [fadeTop, fadeBot] = fade;
   const kick = useRef(() => {});
   const list = terms.join(",");
 
@@ -208,6 +224,8 @@ export default function PixelBrain({
       uMouse: { value: new THREE.Vector2(-100, -100) },
       uHover: { value: 0 },
       uLens: { value: LENS },
+      uFadeTop: { value: fadeTop },
+      uFadeBot: { value: fadeBot },
     };
     const quadScene = new THREE.Scene();
     const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -235,6 +253,7 @@ export default function PixelBrain({
     let pointer = null; // { x, y } in css px inside the wrap
     let pickPending = false;
     let grid = { gx: 1, gy: 1, c: cell, w: 1, h: 1, dpr: 1 };
+    let coarse = 1; // cell multiplier from exitRef
 
     const resize = () => {
       if (!wrap.current) return;
@@ -243,7 +262,7 @@ export default function PixelBrain({
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
-      const c = cell * dpr;
+      const c = Math.round(cell * coarse * dpr);
       const gx = Math.ceil((w * dpr) / c);
       const gy = Math.ceil((h * dpr) / c);
       grid = { gx, gy, c, w, h, dpr };
@@ -297,6 +316,13 @@ export default function PixelBrain({
     };
 
     const render = (now) => {
+      const exit = exitRef ? exitRef.current : 0;
+      const k = 1 + Math.round(exit * 8) * 0.25; // 1 to 3, in steps, so cells snap rather than swim
+      if (k !== coarse) {
+        coarse = k;
+        resize();
+      }
+      canvas.style.opacity = exit ? String(1 - exit * 0.85) : "";
       const dt = last ? Math.min(64, now - last) : 16;
       last = now;
       q.uTime.value = now / 1000;
@@ -305,7 +331,7 @@ export default function PixelBrain({
       if (!reduce) {
         // Slow sway, not a spin: the lateral view is the readable one. Holds still under the lens.
         sway += dt * (1 - q.uHover.value);
-        pivot.rotation.z = Math.sin(sway / 9000) * 0.32;
+        pivot.rotation.z = Math.sin(sway / swayRef.current) * 0.32;
         if (revealStart) q.uReveal.value = Math.min(1, (now - revealStart) / 1600);
       }
       const f = focusRef.current ? cycle.indexOf(focusRef.current) : -1;
@@ -375,7 +401,7 @@ export default function PixelBrain({
     if (interactive) {
       wrap.current.addEventListener("pointermove", onHover);
       wrap.current.addEventListener("pointerleave", onExit);
-      wrap.current.addEventListener("pointerdown", onTap);
+      if (tap) wrap.current.addEventListener("pointerdown", onTap);
     }
 
     loadSurfaceData()
@@ -479,7 +505,7 @@ export default function PixelBrain({
       target.dispose();
       renderer.dispose();
     };
-  }, [cell, list, interactive, zoom, termCb, regionCb, focusRef]);
+  }, [cell, list, interactive, tap, zoom, fadeTop, fadeBot, termCb, regionCb, focusRef, swayRef, exitRef]);
 
   return (
     <div

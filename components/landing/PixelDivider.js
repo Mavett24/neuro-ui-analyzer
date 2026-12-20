@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { bayer, ease, fit, tween } from "./pixel";
+import { bayer, ease, fit } from "./pixel";
+import { track } from "../../lib/scrollfx";
 
 // The seam between two bands: the next band's colour grows into the previous one as dithered
-// cells, once, when the seam scrolls into view. Still afterwards.
+// cells, scrubbed by the scroll. Scrolling down erodes the edge into the next band, scrolling back
+// up grows it back, so the seam reads as the boundary being crossed.
 
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
@@ -16,7 +18,6 @@ export default function PixelDivider({ from, to, cell = 8, height = 64 }) {
     const a = hex(from),
       b = hex(to);
     let progress = 0;
-    let cancel = () => {};
     // Columns get a fixed random offset so the edge reads as eroded, not as a straight ramp.
     let jitter = [];
     const draw = () => {
@@ -37,23 +38,18 @@ export default function PixelDivider({ from, to, cell = 8, height = 64 }) {
       // Bottom row always lands on the next band, so there is no hairline seam.
       if (progress >= 1) ctx.fillRect(0, h - 1, w, 1);
     };
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (!e.isIntersecting) return;
-        io.disconnect();
-        cancel = tween(900, (k) => {
-          progress = ease(k);
-          draw();
-        });
+    const stop = track(
+      canvas,
+      (p) => {
+        progress = ease(p);
+        draw();
       },
-      { rootMargin: "0px 0px -10% 0px" }
+      { start: 1, span: 0.45, latch: false }
     );
-    io.observe(canvas);
     const ro = new ResizeObserver(draw);
     ro.observe(canvas);
     return () => {
-      cancel();
-      io.disconnect();
+      stop();
       ro.disconnect();
     };
   }, [from, to, cell]);

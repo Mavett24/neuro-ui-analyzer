@@ -2,6 +2,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/space-grotesk";
 import "./globals.css";
 import Consent from "../components/Consent";
+import ScrollFX from "../components/ScrollFX";
 
 const description =
   "Predicted gaze, an auditable layout check and neuroimaging-based brain maps for any UI screenshot.";
@@ -12,7 +13,7 @@ export const metadata = {
   title: "Neuro UI Analyzer",
   description,
   openGraph: {
-    title: "Neuro UI Analyzer: know what the brain sees first",
+    title: "Neuro UI Analyzer: predict where attention goes first",
     description,
     url: "/",
     siteName: "Neuro UI Analyzer",
@@ -20,7 +21,7 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Neuro UI Analyzer: know what the brain sees first",
+    title: "Neuro UI Analyzer: predict where attention goes first",
     description,
   },
 };
@@ -39,6 +40,7 @@ export default function RootLayout({ children }) {
       <body>
         {children}
         <Consent />
+        <ScrollFX />
       </body>
     </html>
   );

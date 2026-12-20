@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- `bench/`: a benchmark of the shipped gaze model on UEyes, the eye-tracking dataset of 1,980 UI screenshots (Jiang et al., CHI 2023), against a centre-bias baseline and a leave-one-participant-out human ceiling, reported per UI type. Plus a check that the benchmark's Python preprocessing matches the browser's.
+- A warning when a tall capture is narrowed below the gaze model's working width.
+
+### Changed
+
+- The brain view is presented as literature context: where research places the functions a design calls on, not a prediction of anyone's brain. It now comes last in the report, after attention and layout.
+- Colour processing, choice between options and working-memory load are no longer weighted. Their maps or weights were not supported by the data (details in `docs/METHOD.md`).
+- The remaining brain maps are rescaled to a common peak, so a weight means the same brightness for every function.
+- Region descriptions describe what studies associate with each region, never what a viewer's brain does with the design.
+- Attention on the CTA is reported as the share of predicted fixations that land on it and how it ranks against the rest of the page, instead of a percentage of the peak.
+- The playback timeline shows plain occupancy per element type, without function-like intensities.
+- Copy no longer says "brain response", "likely to engage" or "before you spend a user test".
+
+### Earlier unreleased work
+
 A research audit of every claim the tool makes. See the grades and the validation plan in `docs/METHOD.md`.
 
 ### Changed

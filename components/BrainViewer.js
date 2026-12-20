@@ -141,7 +141,8 @@ function BrainSlices({ weights }) {
               <p className="why">
                 {loc.z >= loc.lo ? (
                   <>
-                    Highlighted here: summed score <b>{loc.z.toFixed(1)}</b>.
+                    Highlighted here: weighted literature score <b>{loc.z.toFixed(1)}</b>. The colour says where studies
+                    of the functions in the cards report activity, not what your design does to a viewer.
                   </>
                 ) : (
                   "Not highlighted here: this spot is below the display threshold."
@@ -166,9 +167,10 @@ function BrainSlices({ weights }) {
             <b>Grey is anatomy.</b> It is a standard average brain (MNI152), not a scan of anyone in particular.
           </li>
           <li>
-            <b>Colour is the estimate.</b> Red areas are linked to processing what is in your design, yellow more
-            strongly. The bar underneath is the scale: the weighted sum of the literature&apos;s z-scores, a descriptive
-            scale rather than a significance test. Uncoloured areas fall below the threshold.
+            <b>Colour is literature context.</b> Red areas are where studies of the functions in the cards report
+            activity, yellow where several overlap or a weight is high. Each map is rescaled to the same peak and
+            weighted by what your design contains. The bar underneath is that descriptive scale, not a significance
+            test. Uncoloured areas fall below the threshold.
           </li>
           <li>
             <b>
@@ -287,7 +289,7 @@ export default function BrainViewer({ weights, initialView = "surface" }) {
   const [revealed, setRevealed] = useState(false);
   const active = weights.filter((w) => w.weight > 0).length;
   return (
-    <article className="brain-card">
+    <article className="brain-card" data-fx="dither">
       <div className="window-bar">
         <i />
         <i />
@@ -325,7 +327,7 @@ export default function BrainViewer({ weights, initialView = "surface" }) {
         </span>
         <span>NeuroQuery meta-analytic maps</span>
         <span>{active} functions blended</span>
-        <span>estimate, not a scan</span>
+        <span>literature context, not a scan</span>
       </div>
     </article>
   );

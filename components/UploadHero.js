@@ -85,7 +85,7 @@ export default function UploadHero({ onFile, onBrowse, error }) {
           <span className="l2">Get the report.</span>
         </h1>
         <p className="up-lead">
-          Predicted gaze, a layout check and the brain systems it is likely to engage, in a few seconds.
+          Predicted gaze, a layout check and where research places the functions it calls on, in a few seconds.
         </p>
 
         <button type="button" className="up-drop" onClick={onBrowse} aria-describedby="up-formats">
