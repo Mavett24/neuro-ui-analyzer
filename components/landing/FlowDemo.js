@@ -12,6 +12,13 @@ import { useSample } from "./useSample";
 // jumps to it. With reduced motion nothing advances on its own.
 
 const STEP_MS = 4600;
+const FILES = {
+  upload: "upload",
+  brain: "brain.map",
+  heat: "attention.map",
+  check: "layout.check",
+  deep: "deep-research.md",
+};
 
 const STEPS = [
   {
@@ -22,6 +29,15 @@ const STEPS = [
     title: "Upload a screenshot",
     body: "Any screen, desktop or mobile. It stays on your machine.",
     out: ["PNG, JPG or WebP", "Same file, same reading"],
+  },
+  {
+    key: "brain",
+    name: "Brain areas",
+    time: "under 1s",
+    where: "On your device",
+    title: "See which brain systems it is likely to engage",
+    body: "Meta-analytic brain maps, weighted by measures read from your pixels.",
+    out: ["3D surface and MRI slices", "Every region named"],
   },
   {
     key: "heat",
@@ -40,15 +56,6 @@ const STEPS = [
     title: "Run the layout check",
     body: "Six measures read straight from the pixels, each with the data behind it.",
     out: ["Pass, note or issue", "WCAG button contrast"],
-  },
-  {
-    key: "brain",
-    name: "Brain areas",
-    time: "under 1s",
-    where: "On your device",
-    title: "See which brain systems it is likely to engage",
-    body: "Meta-analytic brain maps, weighted by what your design measured.",
-    out: ["3D surface and MRI slices", "Every region named"],
   },
   {
     key: "deep",
@@ -139,7 +146,7 @@ export default function FlowDemo() {
             <i />
             <i />
             <i />
-            <span>{["upload", "attention.map", "layout.check", "brain.map", "deep-research.md"][active]}</span>
+            <span>{FILES[step.key]}</span>
           </div>
           <div className="flow-viz" key={`v${active}-${run}`}>
             {step.key === "upload" && <UploadViz />}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useReveal } from "./useSample";
 import PixelBrain, { BRAIN_CYCLE } from "./PixelBrain";
 import ShaderBg from "./ShaderBg";
 
@@ -14,9 +15,12 @@ export default function Hero() {
     BRAIN_CYCLE.findIndex((t) => t.key === term)
   );
   const t = BRAIN_CYCLE[i];
+  const [ref, shown] = useReveal("0px 0px -20% 0px");
+  const LEAD =
+    "Predict where attention lands, check your layout against perception research, and see which brain systems your design is likely to engage. Before you spend a user test on it.";
 
   return (
-    <header className="lp-hero">
+    <header className={`lp-hero ${shown ? "in" : ""}`} id="top" ref={ref}>
       <ShaderBg />
       <div className="lp-hero-inner">
         <div className="lp-hero-copy">
@@ -25,12 +29,19 @@ export default function Hero() {
             Free beta
           </p>
           <h1>
-            <span className="l1">Know what the brain</span>
-            <span className="l2">sees first.</span>
+            <span className="l1">
+              <span>Know what the brain</span>
+            </span>
+            <span className="l2">
+              <span>sees first</span>
+            </span>
           </h1>
-          <p className="lp-lead">
-            Predict where attention lands, check your layout against perception research, and see which brain systems
-            your design is likely to engage. Before you spend a user test on it.
+          <p className="lp-lead" aria-label={LEAD}>
+            {LEAD.split(" ").map((w, k) => (
+              <span key={k} aria-hidden="true" style={{ "--w": k }}>
+                {w}{" "}
+              </span>
+            ))}
           </p>
           <div className="lp-actions">
             <a className="pill lp-press" href="/app">
