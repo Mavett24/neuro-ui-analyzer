@@ -64,7 +64,7 @@ const STEPS = [
     where: "Opt-in, cloud",
     title: "Generate the deep research analysis",
     body: "On request, a vision model reads the content and explains each issue.",
-    out: ["Six more brain functions", "Issues with the principle behind them"],
+    out: ["Five more brain functions", "Issues with the principle behind them"],
   },
 ];
 
@@ -416,14 +416,13 @@ const REVIEW = [
   ],
 ];
 // Content weights for the sample, from computeWeights with the content an analyst would detect
-// (moderate text, no faces, one 3D object, an award badge, about eight choices).
+// (moderate text, no faces, one 3D object, an award badge).
 const DEEP = [
   ["Reading", 0.5],
   ["Faces", 0],
   ["Objects", 0.28],
   ["Scenes", 0],
   ["Value cues", 0.33],
-  ["Choice between options", 0.79],
 ];
 
 // Where each review line starts in the typed-out text (lines are joined with a newline).
